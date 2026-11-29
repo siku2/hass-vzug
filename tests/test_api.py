@@ -348,8 +348,27 @@ async def test_aggregate_meta_can_fail_fast(vzug_api):
         with pytest.raises(httpx.ConnectTimeout):
             await vzug_api.aggregate_meta(attempts=1)
 
-        # the wake-up and one request per command in the gather, no retries
-        assert mock_get.call_count == 5
+        # an appliance that can't be reached stops at the wake-up (#175)
+        assert mock_get.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_aggregate_meta_continues_after_a_server_error_on_wake_up(vzug_api):
+    """A 503 means the appliance is there, it just isn't awake yet."""
+    request = httpx.Request("GET", "http://example.com/hh")
+    unavailable = httpx.HTTPStatusError(
+        "service unavailable",
+        request=request,
+        response=httpx.Response(503, request=request),
+    )
+    device_status = AsyncMock(return_value={"Serial": "11041 002516"})
+    with (
+        _patch_meta_commands(vzug_api, device_status),
+        patch.object(vzug_api, "get_zh_mode", side_effect=unavailable),
+    ):
+        meta = await vzug_api.aggregate_meta(attempts=1)
+
+    assert meta.serial_number == "11041 002516"
 
 
 @contextlib.contextmanager

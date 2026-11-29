@@ -585,6 +585,9 @@ class VZugApi:
             # some appliances (ex. AdoraWash V2000) answer 'getDeviceStatus' with a
             # 503 until something has talked to the 'hh' module
             await self.get_zh_mode(attempts=1)
+        except httpx.ConnectError, httpx.ConnectTimeout:
+            # nothing answered: the appliance is switched off or gone.
+            raise
         except Exception as exc:
             _LOGGER.debug("wake-up failed: %r", exc)
 
