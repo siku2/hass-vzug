@@ -585,6 +585,11 @@ class VZugApi:
             # some appliances (ex. AdoraWash V2000) answer 'getDeviceStatus' with a
             # 503 until something has talked to the 'hh' module
             await self.get_zh_mode(attempts=1)
+        except httpx.ConnectError, httpx.ConnectTimeout:
+            # nothing answered, even after the transport's own retries: the appliance
+            # is switched off or gone. Asking for the metadata too only doubles the
+            # wait, which holds up Home Assistant's startup (#175).
+            raise
         except Exception as exc:
             _LOGGER.debug("wake-up failed: %r", exc)
 
