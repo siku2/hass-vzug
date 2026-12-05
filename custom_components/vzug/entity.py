@@ -10,7 +10,6 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.typing import UndefinedType
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
@@ -131,7 +130,7 @@ class UserConfigEntity(VZugEntity[ConfigCoordinator]):
             return api.Command()
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | None:
         name = self.vzug_command.get("description")
         if not name:
             name = name_from_command_key(self.vzug_command_key)
