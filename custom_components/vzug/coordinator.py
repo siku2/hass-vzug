@@ -337,16 +337,17 @@ class Shared:
                 "unable to determine unique id from device data: %s", self.meta
             )
 
-        self.device_info.update(
-            DeviceInfo(
-                configuration_url=str(self.client.base_url),
-                identifiers={(DOMAIN, self.meta.serial_number)},
-                name=self.meta.create_name(),
-                hw_version=self.update_coord.data.ai_fw_version.get("HW"),
-                sw_version=self.update_coord.data.ai_fw_version.get("SW"),
-                connections={(dr.CONNECTION_NETWORK_MAC, mac_addr)},
-                model=self.meta.model_name,
-            )
+        # replaced, not updated: the entities are created after this and pick it
+        # up then. Since Home Assistant 2026.12 DeviceInfo is a dataclass and
+        # 'update()' is deprecated.
+        self.device_info = DeviceInfo(
+            configuration_url=str(self.client.base_url),
+            identifiers={(DOMAIN, self.meta.serial_number)},
+            name=self.meta.create_name(),
+            hw_version=self.update_coord.data.ai_fw_version.get("HW"),
+            sw_version=self.update_coord.data.ai_fw_version.get("SW"),
+            connections={(dr.CONNECTION_NETWORK_MAC, mac_addr)},
+            model=self.meta.model_name,
         )
 
         self._first_refresh_done = True
