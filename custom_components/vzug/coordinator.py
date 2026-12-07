@@ -137,8 +137,8 @@ class Shared:
         self._zone_modes: tuple[str, ...] = ()
         self._zone_stale_count = 0
         # durations (hours) the SuperCool / SuperFreeze / PartyCooling switches use,
-        # set through their number entities
-        self.boost_hours: dict[str, float] = {}
+        # per (zone, key), set through their number entities
+        self.boost_hours: dict[tuple[str, str], float] = {}
         # the oven zone programs are selected in, None for dishwashers / washers
         self.program_zone: str | None = None
         # temperature (°C) and duration (s) to send with the next oven program

@@ -6,9 +6,11 @@ from homeassistant.components.number import (
 )
 from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import zones
+from .const import DOMAIN
 from .coordinator import ProgramCoordinator, Shared, VZugConfigEntry
 from .entity import (
     UserConfigEntity,
@@ -44,6 +46,7 @@ async def async_setup_entry(
         )
     )
 
+    _migrate_boost_durations(hass, shared)
     entities.extend(_zone_entities(shared))
     if shared.program_coord is not None and shared.program_zone is None:
         entities.append(StartDelay(shared))
@@ -149,6 +152,33 @@ class StartDelay(VZugEntity[ProgramCoordinator], NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         self.shared.start_delay_hours = value
         self.async_write_ha_state()
+
+
+def _boost_duration_unique_id(prefix: str, zone: str, key: str) -> str:
+    if key == zones.PARTY_KEY:
+        return f"{prefix}-boost-duration-{key}"
+    return f"{prefix}-zone-{zone}-boost-duration-{key}"
+
+
+def _migrate_boost_durations(hass: HomeAssistant, shared: Shared) -> None:
+    """Add the zone to the unique IDs of the SuperCool / SuperFreeze durations.
+
+    The old unique IDs had no zone. They belonged to the first zone with the key.
+    """
+    if shared.zone_coord is None:
+        return
+    registry = er.async_get(hass)
+    prefix = shared.unique_id_prefix
+    for key in zones.BOOST_KEYS:
+        entity_id = registry.async_get_entity_id(
+            "number", DOMAIN, f"{prefix}-boost-duration-{key}"
+        )
+        key_zones = zones.zones_with(shared.zone_coord.data.zones, key)
+        if entity_id and key_zones:
+            registry.async_update_entity(
+                entity_id,
+                new_unique_id=_boost_duration_unique_id(prefix, key_zones[0], key),
+            )
 
 
 def _zone_entities(shared: Shared) -> list[NumberEntity]:
@@ -307,10 +337,12 @@ class BoostDuration(ZoneEntity, RestoreNumber):
 
     def __init__(self, shared: Shared, *, zone: str, key: str) -> None:
         super().__init__(shared, zone=zone, key=key)
-        self._attr_unique_id = f"{shared.unique_id_prefix}-boost-duration-{key}"
+        self._attr_unique_id = _boost_duration_unique_id(
+            shared.unique_id_prefix, zone, key
+        )
         self._attr_translation_key = f"duration_{snake(key)}"
         shared.boost_hours.setdefault(
-            key, min(DEFAULT_BOOST_HOURS, self.native_max_value)
+            (zone, key), min(DEFAULT_BOOST_HOURS, self.native_max_value)
         )
 
     @property
@@ -324,15 +356,15 @@ class BoostDuration(ZoneEntity, RestoreNumber):
 
     @property
     def native_value(self) -> float:
-        return self.shared.boost_hours[self.vzug_key]
+        return self.shared.boost_hours[self.vzug_zone, self.vzug_key]
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         if (last := await self.async_get_last_number_data()) and last.native_value:
-            self.shared.boost_hours[self.vzug_key] = last.native_value
+            self.shared.boost_hours[self.vzug_zone, self.vzug_key] = last.native_value
 
     async def async_set_native_value(self, value: float) -> None:
-        self.shared.boost_hours[self.vzug_key] = value
+        self.shared.boost_hours[self.vzug_zone, self.vzug_key] = value
         self.async_write_ha_state()
 
 

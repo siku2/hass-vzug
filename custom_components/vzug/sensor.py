@@ -24,7 +24,7 @@ from .coordinator import (
     VZugConfigEntry,
 )
 from .entity import UserConfigEntity, VZugEntity, ZoneEntity, user_config_entities
-from .helpers import snake, zone_translation
+from .helpers import snake, strip_icons, zone_translation
 
 # https://developers.home-assistant.io/docs/core/entity/sensor/
 
@@ -488,7 +488,8 @@ class LastNotification(StateBase):
 class UserConfigSensor(SensorEntity, UserConfigEntity):
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
-        return self.vzug_command.get("value")
+        value = self.vzug_command.get("value")
+        return strip_icons(value) if isinstance(value, str) else value
 
 
 class ZhMode(StateBase):
