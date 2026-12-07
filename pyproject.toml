@@ -3,7 +3,7 @@ name = "hass-vzug"
 version = "0.0.0"
 requires-python = ">=3.14.2"
 dependencies = [
-    "homeassistant==2026.11.3",
+    "homeassistant==2026.12.1",
     "json-repair~=0.46.2",
 ]
 
@@ -13,7 +13,7 @@ dev = [
     "flask",
     "mypy",
     # pins pytest and its plugins to the versions of the Home Assistant release
-    "pytest-homeassistant==2026.11.3",
+    "pytest-homeassistant==2026.12.1",
     "pytest-cov",
     "ruff",
 ]

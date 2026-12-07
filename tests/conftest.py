@@ -21,6 +21,19 @@ def _no_retry_delays(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(provisioning, "ADDRESS_DELAY", 0.0)
 
 
+@pytest.fixture(autouse=True)
+def _no_deprecation_reports(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
+    """Home Assistant logs the use of deprecated APIs instead of raising."""
+    yield
+    reports = [
+        record.getMessage()
+        for when in ("setup", "call")
+        for record in caplog.get_records(when)
+        if "integration 'vzug'" in record.getMessage()
+    ]
+    assert reports == []
+
+
 @pytest.fixture
 def appliances() -> Iterator[ApplianceNetwork]:
     """Simulated appliances; every VZugApi talks to them instead of the network."""

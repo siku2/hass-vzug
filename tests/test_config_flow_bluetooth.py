@@ -33,7 +33,8 @@ def _flow():
 @pytest.mark.asyncio
 async def test_bluetooth_address_is_added_to_the_configured_appliance():
     """The appliance shows up once, with its Bluetooth address as a connection."""
-    device = SimpleNamespace(id="device-1", connections=set())
+    wifi = (dr.CONNECTION_NETWORK_MAC, "fc:1b:ff:08:90:26")
+    device = SimpleNamespace(id="device-1", connections={wifi})
     registry = MagicMock()
     registry.async_get_devices.return_value = [device]
 
@@ -45,7 +46,7 @@ async def test_bluetooth_address_is_added_to_the_configured_appliance():
     registry.async_get_devices.assert_called_once_with(identifiers={(DOMAIN, SERIAL)})
     registry.async_update_device.assert_called_once_with(
         "device-1",
-        merge_connections={(dr.CONNECTION_BLUETOOTH, "fc:1b:ff:08:90:27")},
+        new_connections={wifi, (dr.CONNECTION_BLUETOOTH, "fc:1b:ff:08:90:27")},
     )
 
 
