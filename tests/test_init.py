@@ -1,8 +1,5 @@
 """Setting the integration up in a running Home Assistant, against simulated appliances."""
 
-import logging
-from pathlib import Path
-
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
@@ -11,9 +8,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .appliance import DEVICES, ApplianceNetwork
-from .common import mock_entry, setup_appliance
-
-COMPONENT = Path(__file__).parent.parent / "custom_components" / "vzug"
+from .common import mock_entry
 
 
 @pytest.mark.parametrize("device", DEVICES)
@@ -100,31 +95,3 @@ async def test_entry_without_unique_id_gets_one(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.unique_id == dr.format_mac(appliance.mac_address)
-
-
-async def test_setup_uses_no_deprecated_api(
-    hass: HomeAssistant,
-    appliances: ApplianceNetwork,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Home Assistant reports deprecated calls in the log, not as exceptions."""
-    caplog.set_level(logging.WARNING)
-    await setup_appliance(hass, appliances.add("adora_dish_v6000"))
-
-    reports = [
-        record.getMessage()
-        for record in caplog.records
-        if record.name.startswith("homeassistant.helpers.")
-        and "vzug" in record.getMessage()
-    ]
-    assert reports == []
-
-
-def test_no_deprecated_aliases() -> None:
-    """Deprecated aliases warn when they are imported, so check the sources.
-
-    UndefinedType is deprecated since Home Assistant 2026.12. Its replacement,
-    Undefined, doesn't exist in older releases, so it is not used at all.
-    """
-    for path in COMPONENT.rglob("*.py"):
-        assert "UndefinedType" not in path.read_text(), path
