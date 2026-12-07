@@ -221,6 +221,15 @@
             "door_openings_thirtydayaverage": {
                 "name": "Door {door} openings, 30-day average"
             },
+            "door_open_duration_today": {
+                "name": "Door {door} open time today"
+            },
+            "door_open_duration_sevendayaverage": {
+                "name": "Door {door} open time, 7-day average"
+            },
+            "door_open_duration_thirtydayaverage": {
+                "name": "Door {door} open time, 30-day average"
+            },
             "hob_level": {
                 "name": "Zone {zone} power level"
             },

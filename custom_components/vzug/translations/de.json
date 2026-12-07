@@ -221,6 +221,15 @@
       "door_openings_thirtydayaverage": {
         "name": "Türöffnungen {door}, 30-Tage-Schnitt"
       },
+      "door_open_duration_today": {
+        "name": "Türöffnungsdauer {door} heute"
+      },
+      "door_open_duration_sevendayaverage": {
+        "name": "Türöffnungsdauer {door}, 7-Tage-Schnitt"
+      },
+      "door_open_duration_thirtydayaverage": {
+        "name": "Türöffnungsdauer {door}, 30-Tage-Schnitt"
+      },
       "hob_level": {
         "name": "Kochzone {zone} Leistungsstufe"
       },

@@ -134,12 +134,39 @@ class EcoInfoMetric(TypedDict, total=False):
     lastYear: float
 
 
+class DoorOpeningStats(TypedDict, total=False):
+    amount: int
+    duration: int
+    """seconds"""
+
+
+DoorOpeningPeriod = Literal["today", "sevenDayAverage", "thirtyDayAverage"]
+
+
+class DoorOpeningPeriods(TypedDict, total=False):
+    today: DoorOpeningStats
+    sevenDayAverage: DoorOpeningStats
+    thirtyDayAverage: DoorOpeningStats
+
+
+DoorOpeningPeriodsShort = TypedDict(
+    "DoorOpeningPeriodsShort",
+    {
+        "today": DoorOpeningStats,
+        "7DayAvg": DoorOpeningStats,
+        "30DayAvg": DoorOpeningStats,
+    },
+    total=False,
+)
+
+
 class EcoInfo(TypedDict, total=False):
     water: EcoInfoMetric
     energy: EcoInfoMetric
-    doorOpenings: list[dict[str, Any]]
+    doorOpenings: list[DoorOpeningPeriods] | dict[str, DoorOpeningPeriodsShort]
     """refrigerators, ex. [{"today":{"duration":12,"amount":3},
-    "sevenDayAverage":{...},"thirtyDayAverage":{...}}]"""
+    "sevenDayAverage":{...},"thirtyDayAverage":{...}}] or
+    {"door0":{"today":{...},"7DayAvg":{...},"30DayAvg":{...}},"door1":{...}}"""
 
 
 class Category(TypedDict, total=False):
@@ -1139,6 +1166,31 @@ _LEGACY_PROGRAM_KEYS = (
     "mw",
     "mwlevel",
 )
+
+
+_SHORT_DOOR_OPENING_PERIODS = {
+    "7DayAvg": "sevenDayAverage",
+    "30DayAvg": "thirtyDayAverage",
+}
+
+
+def door_openings(eco_info: EcoInfo) -> list[DoorOpeningPeriods]:
+    """The door openings of each door. Appliances send them in two formats."""
+    raw = eco_info.get("doorOpenings")
+    if isinstance(raw, list):
+        return raw
+    if not isinstance(raw, dict):
+        return []
+    return [
+        cast(
+            DoorOpeningPeriods,
+            {
+                _SHORT_DOOR_OPENING_PERIODS.get(period, period): stats
+                for period, stats in raw[door].items()
+            },
+        )
+        for door in sorted(raw)
+    ]
 
 
 def parse_version(raw: Any) -> tuple[int, ...] | None:

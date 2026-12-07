@@ -2,7 +2,7 @@ import re
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -146,9 +146,10 @@ async def async_setup_entry(
         ).get(category, {}):
             continue
         entities.append(Eco(shared, desc, category=category, field=field))
-    for index, _ in enumerate(eco_info.get("doorOpenings") or []):
+    for index in range(len(api.door_openings(eco_info))):
         entities.extend(
-            DoorOpenings(shared, index=index, period=period)
+            cls(shared, index=index, period=period)
+            for cls in (DoorOpenings, DoorOpenDuration)
             for period in DoorOpenings.PERIODS
         )
     if shared.program_coord is not None:
@@ -533,37 +534,54 @@ class CloudStatus(SensorEntity, VZugEntity[UpdateCoordinator]):
 class DoorOpenings(StateBase):
     """How often a refrigerator door was opened, from 'getEcoInfo'."""
 
-    PERIODS = ("today", "sevenDayAverage", "thirtyDayAverage")
+    PERIODS: tuple[api.DoorOpeningPeriod, ...] = (
+        "today",
+        "sevenDayAverage",
+        "thirtyDayAverage",
+    )
+    _vzug_unique_id = "door-openings"
+    _vzug_translation_key = "door_openings"
+    _vzug_field: Literal["amount", "duration"] = "amount"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, shared: Shared, *, index: int, period: str) -> None:
-        self._attr_translation_key = f"door_openings_{snake(period)}"
+    def __init__(
+        self, shared: Shared, *, index: int, period: api.DoorOpeningPeriod
+    ) -> None:
+        self._attr_translation_key = f"{self._vzug_translation_key}_{snake(period)}"
         super().__init__(shared)
         self.vzug_index = index
         self.vzug_period = period
         self._attr_unique_id = (
-            f"{shared.unique_id_prefix}-sensor-door-openings-{index}-{period}"
+            f"{shared.unique_id_prefix}-sensor-{self._vzug_unique_id}-{index}-{period}"
         )
         self._attr_translation_placeholders = {"door": str(index + 1)}
-        # today's count is the interesting one, the averages are for statistics
+        # today's value is the interesting one, the averages are for statistics
         self._attr_entity_registry_enabled_default = period == "today"
 
     @property
-    def native_value(self) -> StateType:
+    def vzug_stats(self) -> api.DoorOpeningStats:
         try:
-            entry = self.coordinator.data.eco_info["doorOpenings"][self.vzug_index]
-            return _state(entry[self.vzug_period]["amount"])
+            door = api.door_openings(self.coordinator.data.eco_info)[self.vzug_index]
+            return door[self.vzug_period]
         except LookupError, TypeError:
-            return None
+            return api.DoorOpeningStats()
 
     @property
-    def extra_state_attributes(self) -> Mapping[str, Any] | None:
-        try:
-            entry = self.coordinator.data.eco_info["doorOpenings"][self.vzug_index]
-            return {"duration": entry[self.vzug_period]["duration"]}
-        except LookupError, TypeError:
-            return None
+    def native_value(self) -> StateType:
+        return _state(self.vzug_stats.get(self._vzug_field))
+
+
+class DoorOpenDuration(DoorOpenings):
+    """How long a refrigerator door was open, from 'getEcoInfo'."""
+
+    _vzug_unique_id = "door-open-duration"
+    _vzug_translation_key = "door_open_duration"
+    _vzug_field = "duration"
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+    _attr_suggested_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_suggested_display_precision = 1
 
 
 class ProgramValue(VZugEntity[ProgramCoordinator], SensorEntity):

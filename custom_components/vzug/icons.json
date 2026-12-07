@@ -65,6 +65,15 @@
                     "disabled": "mdi:cloud-off-outline"
                 }
             },
+            "door_open_duration_sevendayaverage": {
+                "default": "mdi:door-open"
+            },
+            "door_open_duration_thirtydayaverage": {
+                "default": "mdi:door-open"
+            },
+            "door_open_duration_today": {
+                "default": "mdi:door-open"
+            },
             "door_openings_sevendayaverage": {
                 "default": "mdi:door-open"
             },

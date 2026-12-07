@@ -2276,22 +2276,36 @@
         'deviceUuid': '**REDACTED**',
       }),
       'eco_info': dict({
-        'doorOpenings': list([
-          dict({
-            'sevenDayAverage': dict({
-              'amount': 9,
-              'duration': 40,
+        'doorOpenings': dict({
+          'door0': dict({
+            '30DayAvg': dict({
+              'amount': 44,
+              'duration': 442,
             }),
-            'thirtyDayAverage': dict({
-              'amount': 8,
-              'duration': 38,
+            '7DayAvg': dict({
+              'amount': 43,
+              'duration': 377,
             }),
             'today': dict({
-              'amount': 3,
-              'duration': 12,
+              'amount': 44,
+              'duration': 466,
             }),
           }),
-        ]),
+          'door1': dict({
+            '30DayAvg': dict({
+              'amount': 2,
+              'duration': 21,
+            }),
+            '7DayAvg': dict({
+              'amount': 1,
+              'duration': 8,
+            }),
+            'today': dict({
+              'amount': 2,
+              'duration': 15,
+            }),
+          }),
+        }),
       }),
       'errors': list([
       ]),

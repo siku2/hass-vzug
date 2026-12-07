@@ -221,6 +221,15 @@
             "door_openings_thirtydayaverage": {
                 "name": "Ouvertures de la porte {door}, moyenne 30 jours"
             },
+            "door_open_duration_today": {
+                "name": "Durée d'ouverture de la porte {door} aujourd'hui"
+            },
+            "door_open_duration_sevendayaverage": {
+                "name": "Durée d'ouverture de la porte {door}, moyenne 7 jours"
+            },
+            "door_open_duration_thirtydayaverage": {
+                "name": "Durée d'ouverture de la porte {door}, moyenne 30 jours"
+            },
             "hob_level": {
                 "name": "Zone {zone} niveau de puissance"
             },
