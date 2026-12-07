@@ -1168,8 +1168,7 @@ _LEGACY_PROGRAM_KEYS = (
 )
 
 
-_SHORT_DOOR_OPENING_PERIODS: dict[str, DoorOpeningPeriod] = {
-    "today": "today",
+_SHORT_DOOR_OPENING_PERIODS = {
     "7DayAvg": "sevenDayAverage",
     "30DayAvg": "thirtyDayAverage",
 }
@@ -1186,9 +1185,8 @@ def door_openings(eco_info: EcoInfo) -> list[DoorOpeningPeriods]:
         cast(
             DoorOpeningPeriods,
             {
-                _SHORT_DOOR_OPENING_PERIODS[period]: stats
+                _SHORT_DOOR_OPENING_PERIODS.get(period, period): stats
                 for period, stats in raw[door].items()
-                if period in _SHORT_DOOR_OPENING_PERIODS
             },
         )
         for door in sorted(raw)
