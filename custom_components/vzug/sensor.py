@@ -146,9 +146,9 @@ async def async_setup_entry(
         ).get(category, {}):
             continue
         entities.append(Eco(shared, desc, category=category, field=field))
-    for index, _ in enumerate(eco_info.get("doorOpenings") or []):
+    for index, door in enumerate(sorted(eco_info.get("doorOpenings") or {})):
         entities.extend(
-            DoorOpenings(shared, index=index, period=period)
+            DoorOpenings(shared, door=door, index=index, period=period)
             for period in DoorOpenings.PERIODS
         )
     if shared.program_coord is not None:
@@ -532,15 +532,20 @@ class CloudStatus(SensorEntity, VZugEntity[UpdateCoordinator]):
 class DoorOpenings(StateBase):
     """How often a refrigerator door was opened, from 'getEcoInfo'."""
 
-    PERIODS = ("today", "sevenDayAverage", "thirtyDayAverage")
+    # the keys are in the unique IDs, the values are what the API calls them
+    PERIODS: dict[str, api.DoorOpeningPeriod] = {
+        "today": "today",
+        "sevenDayAverage": "7DayAvg",
+        "thirtyDayAverage": "30DayAvg",
+    }
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, shared: Shared, *, index: int, period: str) -> None:
+    def __init__(self, shared: Shared, *, door: str, index: int, period: str) -> None:
         self._attr_translation_key = f"door_openings_{snake(period)}"
         super().__init__(shared)
-        self.vzug_index = index
-        self.vzug_period = period
+        self.vzug_door = door
+        self.vzug_period = self.PERIODS[period]
         self._attr_unique_id = (
             f"{shared.unique_id_prefix}-sensor-door-openings-{index}-{period}"
         )
@@ -549,20 +554,20 @@ class DoorOpenings(StateBase):
         self._attr_entity_registry_enabled_default = period == "today"
 
     @property
-    def native_value(self) -> StateType:
+    def vzug_stats(self) -> api.DoorOpeningStats:
         try:
-            entry = self.coordinator.data.eco_info["doorOpenings"][self.vzug_index]
-            return _state(entry[self.vzug_period]["amount"])
+            door = self.coordinator.data.eco_info["doorOpenings"][self.vzug_door]
+            return door[self.vzug_period]
         except LookupError, TypeError:
-            return None
+            return api.DoorOpeningStats()
+
+    @property
+    def native_value(self) -> StateType:
+        return _state(self.vzug_stats.get("amount"))
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any] | None:
-        try:
-            entry = self.coordinator.data.eco_info["doorOpenings"][self.vzug_index]
-            return {"duration": entry[self.vzug_period]["duration"]}
-        except LookupError, TypeError:
-            return None
+        return {"duration": self.vzug_stats.get("duration")}
 
 
 class ProgramValue(VZugEntity[ProgramCoordinator], SensorEntity):

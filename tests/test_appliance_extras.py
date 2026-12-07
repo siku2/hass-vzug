@@ -123,6 +123,6 @@ async def test_optidos_from_user_settings():
 @pytest.mark.asyncio
 async def test_eco_info_of_a_fridge_is_not_empty():
     api = VZugApi(base_url="http://example.com")
-    fridge = {"doorOpenings": [{"today": {"duration": 12, "amount": 3}}]}
+    fridge = {"doorOpenings": {"door0": {"today": {"duration": 466, "amount": 44}}}}
     with patch.object(api, "_command", AsyncMock(return_value=fridge)):
         assert await api.get_eco_info() == fridge

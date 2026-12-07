@@ -134,12 +134,30 @@ class EcoInfoMetric(TypedDict, total=False):
     lastYear: float
 
 
+class DoorOpeningStats(TypedDict, total=False):
+    amount: int
+    duration: int
+    """seconds"""
+
+
+DoorOpeningPeriod = Literal["today", "7DayAvg", "30DayAvg"]
+DoorOpeningPeriods = TypedDict(
+    "DoorOpeningPeriods",
+    {
+        "today": DoorOpeningStats,
+        "7DayAvg": DoorOpeningStats,
+        "30DayAvg": DoorOpeningStats,
+    },
+    total=False,
+)
+
+
 class EcoInfo(TypedDict, total=False):
     water: EcoInfoMetric
     energy: EcoInfoMetric
-    doorOpenings: list[dict[str, Any]]
-    """refrigerators, ex. [{"today":{"duration":12,"amount":3},
-    "sevenDayAverage":{...},"thirtyDayAverage":{...}}]"""
+    doorOpenings: dict[str, DoorOpeningPeriods]
+    """refrigerators, ex. {"door0":{"today":{"duration":466,"amount":44},
+    "7DayAvg":{...},"30DayAvg":{...}},"door1":{...}}"""
 
 
 class Category(TypedDict, total=False):
