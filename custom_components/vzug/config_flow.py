@@ -273,7 +273,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if connection not in device.connections:
                 try:
                     device_reg.async_update_device(
-                        device.id, merge_connections={connection}
+                        device.id, new_connections=device.connections | {connection}
                     )
                 except dr.DeviceConnectionCollisionError:
                     _LOGGER.debug(
