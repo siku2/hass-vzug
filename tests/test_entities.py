@@ -64,11 +64,17 @@ async def test_door_openings(hass: HomeAssistant, appliances: ApplianceNetwork) 
     await setup_appliance(hass, appliances.add("combi_cooler_v4000"))
     expected = {
         "door_1_openings_today": "44",
+        "door_1_open_time_today": "7.76666666666667",
         "door_1_openings_7_day_average": "43",
+        "door_1_open_time_7_day_average": "6.28333333333333",
         "door_1_openings_30_day_average": "44",
+        "door_1_open_time_30_day_average": "7.36666666666667",
         "door_2_openings_today": "2",
+        "door_2_open_time_today": "0.25",
         "door_2_openings_7_day_average": "1",
+        "door_2_open_time_7_day_average": "0.133333333333333",
         "door_2_openings_30_day_average": "2",
+        "door_2_open_time_30_day_average": "0.35",
     }
     assert {
         name: hass.states.get(f"sensor.kuhlschrank_{name}").state for name in expected
