@@ -150,7 +150,6 @@ class Shared:
 
         # the rest will be set on first refresh
         self.unique_id_prefix = ""
-        self.device_info = DeviceInfo()
         self._first_refresh_done = False
         self._config_stale_count = 0
         self._eco_stale_count = 0
@@ -337,9 +336,6 @@ class Shared:
                 "unable to determine unique id from device data: %s", self.meta
             )
 
-        # replaced, not updated: the entities are created after this and pick it
-        # up then. Since Home Assistant 2026.12 DeviceInfo is a dataclass and
-        # 'update()' is deprecated.
         self.device_info = DeviceInfo(
             configuration_url=str(self.client.base_url),
             identifiers={(DOMAIN, self.meta.serial_number)},
