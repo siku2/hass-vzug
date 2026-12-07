@@ -10,12 +10,16 @@ from homeassistant.components.number import ATTR_VALUE, SERVICE_SET_VALUE
 from homeassistant.components.select import ATTR_OPTION, SERVICE_SELECT_OPTION
 from homeassistant.components.update import SERVICE_INSTALL
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import mock_restore_cache_with_extra_data
+
+from custom_components.vzug.const import DOMAIN
 
 from .appliance import ApplianceNetwork, FakeAppliance
-from .common import setup_appliance
+from .common import mock_entry, setup_appliance
 
 COOLER = "combi_cooler_v4000"
 DISHWASHER = "adora_dish_v6000"
@@ -180,6 +184,97 @@ async def test_boost_duration_is_sent_with_the_switch(
     assert _writes(cooler) == [
         ("setProgram", {"zone": "fridge1", "superCool": "10800"})
     ]
+
+
+@pytest.fixture
+def two_fridges(appliances: ApplianceNetwork) -> FakeAppliance:
+    """A cooler with SuperCool in two zones, like a WineCooler V4000."""
+    appliance = appliances.add(COOLER)
+    program = appliance.response_json("hh_get_getprogram.json")
+    program.insert(1, {**program[0], "id": 2002, "zone": "fridge2"})
+    appliance.set_json("hh", "getProgram", program)
+    return appliance
+
+
+async def test_each_zone_has_its_own_boost_duration(
+    hass: HomeAssistant,
+    two_fridges: FakeAppliance,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    await setup_appliance(hass, two_fridges)
+    assert "does not generate unique IDs" not in caplog.text
+    registry = er.async_get(hass)
+    prefix = dr.format_mac(two_fridges.mac_address)
+    assert (
+        registry.async_get_entity_id(
+            "number", DOMAIN, f"{prefix}-zone-fridge1-boost-duration-superCool"
+        )
+        == "number.kuhlschrank_supercool_duration"
+    )
+    assert (
+        registry.async_get_entity_id(
+            "number", DOMAIN, f"{prefix}-zone-fridge2-boost-duration-superCool"
+        )
+        == "number.kuhlschrank_supercool_duration_2"
+    )
+
+    for suffix, hours in (("", 3), ("_2", 5)):
+        await _call(
+            hass,
+            "number",
+            SERVICE_SET_VALUE,
+            f"number.kuhlschrank_supercool_duration{suffix}",
+            **{ATTR_VALUE: hours},
+        )
+    _clear(two_fridges)
+    for suffix in ("", "_2"):
+        await _call(
+            hass, "switch", SERVICE_TURN_ON, f"switch.kuhlschrank_supercool{suffix}"
+        )
+    assert _writes(two_fridges) == [
+        ("setProgram", {"zone": "fridge1", "superCool": "10800"}),
+        ("setProgram", {"zone": "fridge2", "superCool": "18000"}),
+    ]
+
+
+async def test_boost_duration_moves_to_the_first_zone(
+    hass: HomeAssistant, two_fridges: FakeAppliance
+) -> None:
+    """The duration numbers used to have no zone in their unique ID."""
+    entry = mock_entry(two_fridges)
+    entry.add_to_hass(hass)
+    prefix = dr.format_mac(two_fridges.mac_address)
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create(
+        "number",
+        DOMAIN,
+        f"{prefix}-boost-duration-superCool",
+        config_entry=entry,
+        suggested_object_id="old_supercool_duration",
+    )
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State(old.entity_id, "5.0"),
+                {
+                    "native_max_value": 24.0,
+                    "native_min_value": 1.0,
+                    "native_step": 1.0,
+                    "native_unit_of_measurement": "h",
+                    "native_value": 5.0,
+                },
+            )
+        ],
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    migrated = registry.async_get(old.entity_id)
+    assert migrated is not None
+    assert migrated.unique_id == f"{prefix}-zone-fridge1-boost-duration-superCool"
+    assert hass.states.get(old.entity_id).state == "5.0"
 
 
 async def test_refresh_now_wakes_the_appliance(

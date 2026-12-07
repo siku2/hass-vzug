@@ -105,7 +105,7 @@ class TimedFunction(ZoneEntity, SwitchEntity):
 
     @vzug_action
     async def async_turn_on(self, **kwargs: Any) -> None:
-        hours = self.shared.boost_hours.get(self.vzug_key, 12.0)
+        hours = self.shared.boost_hours.get((self.vzug_zone, self.vzug_key), 12.0)
         await self._write_zone(zones.format_value(int(hours * 3600)))
 
     @vzug_action
