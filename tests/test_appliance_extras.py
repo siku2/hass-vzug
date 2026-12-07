@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.vzug import zones
-from custom_components.vzug.api import VZugApi
+from custom_components.vzug.api import VZugApi, door_openings
 from custom_components.vzug.binary_sensor import PanDetected, ProgramFlag
 from custom_components.vzug.number import Illumination
 from custom_components.vzug.select import TemperatureUnit
@@ -126,3 +126,18 @@ async def test_eco_info_of_a_fridge_is_not_empty():
     fridge = {"doorOpenings": {"door0": {"today": {"duration": 466, "amount": 44}}}}
     with patch.object(api, "_command", AsyncMock(return_value=fridge)):
         assert await api.get_eco_info() == fridge
+
+
+def test_door_openings_in_both_formats():
+    door0 = {"today": {"duration": 466, "amount": 44}}
+    door1 = {"today": {"duration": 15, "amount": 2}}
+    averages = {"amount": 43, "duration": 377}
+    expected = [{**door0, "sevenDayAverage": averages}, door1]
+    assert door_openings({"doorOpenings": expected}) == expected
+    by_key = {"door1": door1, "door0": {**door0, "7DayAvg": averages}}
+    assert door_openings({"doorOpenings": by_key}) == expected
+
+
+@pytest.mark.parametrize("eco_info", [{}, {"doorOpenings": None}, {"water": {}}])
+def test_no_door_openings(eco_info):
+    assert door_openings(eco_info) == []
