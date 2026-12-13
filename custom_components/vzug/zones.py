@@ -23,6 +23,8 @@ from typing import Any, Final, Literal, get_args
 
 from homeassistant.util import dt as dt_util
 
+from .api import ApplianceType
+
 # functions that run for a while and then switch themselves off. The value is the
 # duration in seconds, "0" stops them early.
 type TimedKey = Literal["superCool", "superFreeze", "partyCooling"]
@@ -163,8 +165,8 @@ type ProgramFlagKey = Literal[
 type ProgramValueKey = Literal[
     "fillLevelA", "fillLevelB", "optidosLevelA", "optidosLevelB"
 ]
-PROGRAM_FLAGS: dict[str, tuple[ProgramFlagKey, ...]] = {
-    "GS": (
+PROGRAM_FLAGS: dict[ApplianceType, tuple[ProgramFlagKey, ...]] = {
+    ApplianceType.DISHWASHER: (
         "energySaving",
         "partialload",
         "optiStart",
@@ -172,10 +174,15 @@ PROGRAM_FLAGS: dict[str, tuple[ProgramFlagKey, ...]] = {
         "rinsePlus",
         "dryPlus",
     ),
-    "WA": ("addWash",),
+    ApplianceType.WASHER: ("addWash",),
 }
-PROGRAM_VALUES: dict[str, tuple[ProgramValueKey, ...]] = {
-    "WA": ("fillLevelA", "fillLevelB", "optidosLevelA", "optidosLevelB"),
+PROGRAM_VALUES: dict[ApplianceType, tuple[ProgramValueKey, ...]] = {
+    ApplianceType.WASHER: (
+        "fillLevelA",
+        "fillLevelB",
+        "optidosLevelA",
+        "optidosLevelB",
+    ),
 }
 
 

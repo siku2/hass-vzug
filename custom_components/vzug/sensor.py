@@ -187,7 +187,7 @@ async def async_setup_entry(
     if shared.program_coord is not None:
         entities.extend(
             ProgramValue(shared, key=key)
-            for key in zones.PROGRAM_VALUES.get(shared.meta.machine_type, ())
+            for key in zones.PROGRAM_VALUES.get(shared.meta.appliance_type, ())
         )
 
     entities.extend(_zone_entities(shared))

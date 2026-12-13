@@ -10,6 +10,8 @@ from httpcore._backends.mock import AsyncMockBackend
 from custom_components.vzug.api import (
     ZH_MODE_WARMUP_MAX_FAILURES,
     AggCategory,
+    AggMeta,
+    ApplianceType,
     EcoInfo,
     InvalidResponse,
     VZugApi,
@@ -767,3 +769,27 @@ async def test_unrepairable_json_is_an_invalid_response(vzug_api):
             await vzug_api._command(
                 "hh", command="getProgram", response=list, attempts=1
             )
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("GS", ApplianceType.DISHWASHER),
+        ("GK", ApplianceType.HOB),
+        ("", ApplianceType.UNKNOWN),
+        ("XY", ApplianceType.UNKNOWN),
+    ],
+)
+def test_appliance_type(raw, expected):
+    assert (
+        AggMeta(
+            mac_address="",
+            model_id="",
+            model_name="",
+            device_name="",
+            serial_number="",
+            api_version=(),
+            machine_type=raw,
+        ).appliance_type
+        is expected
+    )
