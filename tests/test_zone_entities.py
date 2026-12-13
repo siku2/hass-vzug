@@ -445,7 +445,7 @@ async def test_start_delay_number_keeps_the_value_and_follows_the_program_limit(
 def test_program_info_for_an_oven_zone():
     from datetime import timedelta
 
-    from custom_components.vzug.sensor import ProgramInfo
+    from custom_components.vzug.sensor import ProgramInfoBase, ZoneProgramInfo
 
     raw = [
         {
@@ -457,10 +457,10 @@ def test_program_info_for_an_oven_zone():
         {"status": "idle", "zone": "countdown1", "duration": {"set": 300}},
     ]
     shared = _shared(raw=raw, modes={})
-    entities = [e for e in sensor_entities(shared) if isinstance(e, ProgramInfo)]
+    entities = [e for e in sensor_entities(shared) if isinstance(e, ZoneProgramInfo)]
     # the timer zone has its own entities
     assert [(e.vzug_zone, e.vzug_kind) for e in entities] == [
-        ("cookingChamber1", kind) for kind in ProgramInfo.KINDS
+        ("cookingChamber1", kind) for kind in ProgramInfoBase.KINDS
     ]
     state, end, start = entities
     assert state.native_value == "active"
@@ -470,18 +470,13 @@ def test_program_info_for_an_oven_zone():
 
 
 def test_program_info_while_a_dishwasher_is_idle():
-    from custom_components.vzug.sensor import ProgramInfo
+    from custom_components.vzug.sensor import MainProgramInfo
 
     coord = MagicMock()
     coord.data = zones.ProgramState(names=DISHWASHER_NAMES, current=None)
-    shared = SimpleNamespace(unique_id_prefix="x", device_info={})
-    assert (
-        ProgramInfo(shared, coord, zone="", kind="program_state").native_value == "idle"
-    )
-    assert (
-        ProgramInfo(shared, coord, zone="", kind="program_end_time").native_value
-        is None
-    )
+    shared = SimpleNamespace(unique_id_prefix="x", device_info={}, program_coord=coord)
+    assert MainProgramInfo(shared, kind="program_state").native_value == "idle"
+    assert MainProgramInfo(shared, kind="program_end_time").native_value is None
 
 
 @pytest.mark.asyncio
