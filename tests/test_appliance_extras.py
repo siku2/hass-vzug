@@ -48,6 +48,15 @@ def test_hob_zones_are_read_only_readings():
     assert PanDetected(shared, zone="2").is_on is False
 
 
+def test_hob_unique_ids():
+    shared = _shared(HOB)
+    prefix = shared.unique_id_prefix
+    assert HobLevel(shared, zone="1").unique_id == f"{prefix}-zone-1-level"
+    assert PanDetected(shared, zone="1").unique_id == f"{prefix}-zone-1-pan"
+    state = ProgramInfo(shared, shared.zone_coord, zone="1", kind="program_state")
+    assert state.unique_id == f"{prefix}-program-1-program_state"
+
+
 def test_hob_program_sensors_use_the_zone_letter():
     shared = _shared(HOB)
     state = ProgramInfo(shared, shared.zone_coord, zone="2", kind="program_state")
@@ -62,6 +71,7 @@ async def test_wine_cabinet_light_and_unit():
         {"Illumination": "3", "TemperatureUnit": "°C"},
     )
     light = Illumination(shared)
+    assert light.unique_id == f"{shared.unique_id_prefix}-zone-all-Illumination"
     assert light.native_value == 3
     await light.async_set_native_value(5)
     shared.client.set_cmd_value.assert_awaited_with("Illumination", "5")

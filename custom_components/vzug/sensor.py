@@ -24,7 +24,13 @@ from .coordinator import (
     UpdateCoordinator,
     VZugConfigEntry,
 )
-from .entity import UserConfigEntity, VZugEntity, ZoneEntity, user_config_entities
+from .entity import (
+    UserConfigEntity,
+    VZugEntity,
+    ZoneEntity,
+    user_config_entities,
+    zone_unique_id,
+)
 from .helpers import strip_icons
 from .translation import TranslationKey
 
@@ -252,9 +258,13 @@ class OvenValue(ZoneEntity, SensorEntity):
     }
 
     def __init__(self, shared: Shared, *, zone: str, key: str, field: str) -> None:
-        super().__init__(shared, zone=zone, key=key)
+        super().__init__(
+            shared,
+            zone=zone,
+            key=key,
+            unique_id_suffix=zone_unique_id(zone, f"{key}-{field}"),
+        )
         self.vzug_field = field
-        self._attr_unique_id = f"{shared.unique_id_prefix}-zone-{zone}-{key}-{field}"
         self._attr_translation_key = self.VALUES[(key, field)]
         if key in ("temp", "probetemp"):
             self._attr_device_class = SensorDeviceClass.TEMPERATURE
@@ -358,8 +368,12 @@ class TimeLeft(ZoneEntity, SensorEntity):
     }
 
     def __init__(self, shared: Shared, *, zone: str, key: zones.TimedKey) -> None:
-        super().__init__(shared, zone=zone, key=key)
-        self._attr_unique_id = f"{shared.unique_id_prefix}-zone-{zone}-{key}-left"
+        super().__init__(
+            shared,
+            zone=zone,
+            key=key,
+            unique_id_suffix=zone_unique_id(zone, f"{key}-left"),
+        )
         self._attr_translation_key = self.KEYS[key]
 
     @property

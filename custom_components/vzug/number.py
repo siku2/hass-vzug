@@ -20,6 +20,7 @@ from .entity import (
     ZoneEntity,
     user_config_entities,
     vzug_action,
+    zone_unique_id,
 )
 from .translation import TranslationKey
 
@@ -156,10 +157,10 @@ class StartDelay(VZugEntity[ProgramCoordinator], NumberEntity):
         self.async_write_ha_state()
 
 
-def _boost_duration_unique_id(prefix: str, zone: str, key: str) -> str:
+def _boost_duration_unique_id(zone: str, key: str) -> str:
     if key == zones.PARTY_KEY:
-        return f"{prefix}-boost-duration-{key}"
-    return f"{prefix}-zone-{zone}-boost-duration-{key}"
+        return f"boost-duration-{key}"
+    return zone_unique_id(zone, f"boost-duration-{key}")
 
 
 def _migrate_boost_durations(hass: HomeAssistant, shared: Shared) -> None:
@@ -179,7 +180,7 @@ def _migrate_boost_durations(hass: HomeAssistant, shared: Shared) -> None:
         if entity_id and key_zones:
             registry.async_update_entity(
                 entity_id,
-                new_unique_id=_boost_duration_unique_id(prefix, key_zones[0], key),
+                new_unique_id=f"{prefix}-{_boost_duration_unique_id(key_zones[0], key)}",
             )
 
 
@@ -255,8 +256,12 @@ class WarmingDrawerDuration(ZoneEntity, NumberEntity):
     _attr_mode = NumberMode.BOX
 
     def __init__(self, shared: Shared, *, zone: str) -> None:
-        super().__init__(shared, zone=zone, key=zones.TIMER_KEY)
-        self._attr_unique_id = f"{shared.unique_id_prefix}-zone-{zone}-duration-setting"
+        super().__init__(
+            shared,
+            zone=zone,
+            key=zones.TIMER_KEY,
+            unique_id_suffix=zone_unique_id(zone, "duration-setting"),
+        )
         seconds = zones.value_field(self.zone_data, self.vzug_key, "set") or 7200
         shared.warming_drawer_minutes.setdefault(zone, seconds // 60)
 
@@ -349,9 +354,11 @@ class BoostDuration(ZoneEntity, RestoreNumber):
     }
 
     def __init__(self, shared: Shared, *, zone: str, key: zones.TimedKey) -> None:
-        super().__init__(shared, zone=zone, key=key)
-        self._attr_unique_id = _boost_duration_unique_id(
-            shared.unique_id_prefix, zone, key
+        super().__init__(
+            shared,
+            zone=zone,
+            key=key,
+            unique_id_suffix=_boost_duration_unique_id(zone, key),
         )
         self._attr_translation_key = self.KEYS[key]
         shared.boost_hours.setdefault(

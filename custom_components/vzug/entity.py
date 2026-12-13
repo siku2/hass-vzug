@@ -192,22 +192,22 @@ def user_config_entities[EntityT: UserConfigEntity](
     return collect()
 
 
-class ZoneEntity(VZugEntity[ZoneCoordinator]):
-    """An entity reading one key of one zone.
+def zone_unique_id(zone: str, label: str) -> str:
+    """The unique ID suffix of an entity about one zone, "" for the whole appliance."""
+    return f"zone-{zone or 'all'}-{label}"
+
+
+class ZoneBaseEntity(VZugEntity[ZoneCoordinator]):
+    """An entity about one zone.
 
     'zone' is the appliance's zone name ('fridge1', 'cookingChamber1', '1'), or ""
     for entities about the whole appliance (PartyCooling, the 'cmd' modes).
     """
 
-    def __init__(self, shared: Shared, *, zone: str, key: str) -> None:
+    def __init__(self, shared: Shared, *, zone: str, unique_id_suffix: str) -> None:
         assert shared.zone_coord is not None
-        super().__init__(
-            shared,
-            shared.zone_coord,
-            unique_id_suffix=f"zone-{zone or 'all'}-{key}",
-        )
+        super().__init__(shared, shared.zone_coord, unique_id_suffix=unique_id_suffix)
         self.vzug_zone = zone
-        self.vzug_key = key
 
     @property
     def zone_data(self) -> zones.Zone | None:
@@ -223,6 +223,25 @@ class ZoneEntity(VZugEntity[ZoneCoordinator]):
     @property
     def available(self) -> bool:
         return super().available and (not self.vzug_zone or self.zone_data is not None)
+
+
+class ZoneEntity(ZoneBaseEntity):
+    """An entity reading and writing one key of one zone."""
+
+    def __init__(
+        self,
+        shared: Shared,
+        *,
+        zone: str,
+        key: str,
+        unique_id_suffix: str | None = None,
+    ) -> None:
+        super().__init__(
+            shared,
+            zone=zone,
+            unique_id_suffix=unique_id_suffix or zone_unique_id(zone, key),
+        )
+        self.vzug_key = key
 
     async def _write_zone(self, value: str) -> None:
         await self.shared.client.set_zone_value(self.vzug_zone, self.vzug_key, value)
