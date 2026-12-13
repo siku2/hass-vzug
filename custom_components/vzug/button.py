@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import zones
+from . import api, zones
 from .const import DOMAIN
 from .coordinator import ProgramCoordinator, Shared, VZugConfigEntry
 from .entity import (
@@ -45,7 +45,8 @@ async def async_setup_entry(
     if shared.program_coord is not None:
         entities.append(SendProgram(shared))
         entities.append(StopProgram(shared))
-        if shared.meta.machine_type != "GK":  # never switch on a hob remotely
+        # never switch on a hob remotely
+        if shared.meta.appliance_type is not api.ApplianceType.HOB:
             entities.append(StartProgram(shared))
     if shared.zone_coord is not None:
         for zone, kind in shared.zone_kinds.items():

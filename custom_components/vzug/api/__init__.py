@@ -1,5 +1,6 @@
 import asyncio
 import dataclasses
+import enum
 import json
 import logging
 import time
@@ -247,6 +248,25 @@ class AggUpdateStatus:
     """'/ai getCloudStatus' (ai 1.6), ex. {"enabled":true,"status":"connected"}"""
 
 
+class ApplianceType(enum.StrEnum):
+    """The 'getDeviceInfo' types we know."""
+
+    DISHWASHER = "GS"
+    WASHER = "WA"
+    OVEN = "BO"
+    STEAMER = "ST"
+    HOB = "GK"
+    FRIDGE = "KS"
+    UNKNOWN = ""
+
+    @classmethod
+    def parse(cls, raw: str) -> ApplianceType:
+        try:
+            return cls(raw)
+        except ValueError:
+            return cls.UNKNOWN
+
+
 @dataclasses.dataclass(slots=True, kw_only=True)
 class AggMeta:
     mac_address: str
@@ -260,7 +280,11 @@ class AggMeta:
     hh_api_version: tuple[int, ...] | None = None
     """from '/hh getAPIVersion', else 'getDeviceInfo', None if neither answers"""
     machine_type: str = ""
-    """'getDeviceInfo' type: GS dishwasher, WA washer, BO oven, GK hob, KS fridge..."""
+    """'getDeviceInfo' type as sent, kept for diagnostics. See 'appliance_type'."""
+
+    @property
+    def appliance_type(self) -> ApplianceType:
+        return ApplianceType.parse(self.machine_type)
 
     def create_name(self) -> str:
         if name := self.device_name.strip():
@@ -325,8 +349,8 @@ class VZugApi:
         # the hh API version, learned in 'aggregate_meta'. Older versions need other
         # commands for the same thing. None = unknown, assume a current appliance.
         self.hh_api_version: tuple[int, ...] | None = None
-        # 'getDeviceInfo' type, learned in 'aggregate_meta'
-        self.machine_type = ""
+        # learned in 'aggregate_meta'
+        self.appliance_type = ApplianceType.UNKNOWN
 
     def hh_supports(self, version: tuple[int, ...]) -> bool:
         """Whether the hh API is at least 'version' (or unknown)."""
@@ -680,7 +704,7 @@ class VZugApi:
                 hh_api_version=hh_api_version or (1, 0, 0),
             )
         self.hh_api_version = meta.hh_api_version
-        self.machine_type = meta.machine_type
+        self.appliance_type = meta.appliance_type
         return meta
 
     async def aggregate_config(self) -> AggConfig:
@@ -730,7 +754,9 @@ class VZugApi:
             )
             config_tree[category_key] = category
 
-        if self.machine_type == "WA" and (optidos := await self.get_optidos()):
+        if self.appliance_type is ApplianceType.WASHER and (
+            optidos := await self.get_optidos()
+        ):
             config_tree[OPTIDOS_CATEGORY] = AggCategory(
                 key=OPTIDOS_CATEGORY, description="OptiDos", commands=optidos
             )

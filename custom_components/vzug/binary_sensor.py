@@ -44,7 +44,7 @@ async def async_setup_entry(
     if shared.program_coord is not None:
         entities.extend(
             ProgramFlag(shared, key=key)
-            for key in zones.PROGRAM_FLAGS.get(shared.meta.machine_type, ())
+            for key in zones.PROGRAM_FLAGS.get(shared.meta.appliance_type, ())
         )
     async_add_entities(entities)
 
