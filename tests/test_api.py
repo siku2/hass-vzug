@@ -775,7 +775,11 @@ async def test_unrepairable_json_is_an_invalid_response(vzug_api):
     ("raw", "expected"),
     [
         ("GS", ApplianceType.DISHWASHER),
+        ("WA", ApplianceType.WASHER),
+        ("BO", ApplianceType.OVEN),
+        ("ST", ApplianceType.STEAMER),
         ("GK", ApplianceType.HOB),
+        ("KS", ApplianceType.FRIDGE),
         ("", ApplianceType.UNKNOWN),
         ("XY", ApplianceType.UNKNOWN),
     ],
