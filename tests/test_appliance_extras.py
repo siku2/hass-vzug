@@ -10,7 +10,7 @@ from custom_components.vzug.api import VZugApi, door_openings
 from custom_components.vzug.binary_sensor import PanDetected, ProgramFlag
 from custom_components.vzug.number import Illumination
 from custom_components.vzug.select import TemperatureUnit
-from custom_components.vzug.sensor import HobLevel, ProgramInfo, ProgramValue
+from custom_components.vzug.sensor import HobLevel, ProgramValue, ZoneProgramInfo
 from custom_components.vzug.sensor import _zone_entities as sensor_entities
 
 HOB = [
@@ -53,13 +53,13 @@ def test_hob_unique_ids():
     prefix = shared.unique_id_prefix
     assert HobLevel(shared, zone="1").unique_id == f"{prefix}-zone-1-level"
     assert PanDetected(shared, zone="1").unique_id == f"{prefix}-zone-1-pan"
-    state = ProgramInfo(shared, shared.zone_coord, zone="1", kind="program_state")
+    state = ZoneProgramInfo(shared, zone="1", kind="program_state")
     assert state.unique_id == f"{prefix}-program-1-program_state"
 
 
 def test_hob_program_sensors_use_the_zone_letter():
     shared = _shared(HOB)
-    state = ProgramInfo(shared, shared.zone_coord, zone="2", kind="program_state")
+    state = ZoneProgramInfo(shared, zone="2", kind="program_state")
     assert state.translation_key == "program_state_hob"
     assert state.translation_placeholders == {"zone": "B"}
 

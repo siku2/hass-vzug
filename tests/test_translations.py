@@ -15,10 +15,10 @@ from custom_components.vzug.sensor import (
     DoorOpenDuration,
     DoorOpenings,
     ModeSensor,
-    ProgramInfo,
     ProgramInfoKind,
     ProgramValue,
     TimeLeft,
+    ZoneProgramInfo,
 )
 from custom_components.vzug.switch import Mode, TimedFunction
 from custom_components.vzug.translation import TranslationKey
@@ -63,7 +63,7 @@ KEY_TABLES = [
     ("sensor", DoorOpenings.KEYS, api.DoorOpeningPeriod),
     ("sensor", DoorOpenDuration.KEYS, api.DoorOpeningPeriod),
     ("sensor", ProgramValue.KEYS, zones.ProgramValueKey),
-    *(("sensor", keys, None) for keys in ProgramInfo.ZONE_KEYS.values()),
+    *(("sensor", keys, None) for keys in ZoneProgramInfo.ZONE_KEYS.values()),
     ("switch", TimedFunction.KEYS, zones.TimedKey),
     ("switch", Mode.KEYS, zones.SwitchMode),
 ]
@@ -85,7 +85,7 @@ def test_key_tables_fit_their_platform(platform, table, covers) -> None:
 
 
 def test_program_info_has_a_table_per_kind() -> None:
-    assert set(ProgramInfo.ZONE_KEYS) == set(get_args(ProgramInfoKind.__value__))
+    assert set(ZoneProgramInfo.ZONE_KEYS) == set(get_args(ProgramInfoKind.__value__))
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

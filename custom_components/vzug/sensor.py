@@ -3,7 +3,7 @@ import re
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Any, ClassVar, Literal, cast, get_args
+from typing import Any, ClassVar, Literal, get_args
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -27,6 +27,7 @@ from .coordinator import (
 from .entity import (
     UserConfigEntity,
     VZugEntity,
+    ZoneBaseEntity,
     ZoneEntity,
     user_config_entities,
     zone_unique_id,
@@ -157,8 +158,7 @@ async def async_setup_entry(
         entities.append(CloudStatus(shared))
     if shared.program_coord is not None:
         entities.extend(
-            ProgramInfo(shared, shared.program_coord, zone="", kind=kind)
-            for kind in ProgramInfo.KINDS
+            MainProgramInfo(shared, kind=kind) for kind in ProgramInfoBase.KINDS
         )
 
     entities.extend(
@@ -217,8 +217,8 @@ def _zone_entities(shared: Shared) -> list[SensorEntity]:
         if not zone_kind.runs_programs:
             continue
         entities.extend(
-            ProgramInfo(shared, shared.zone_coord, zone=zone, kind=kind)
-            for kind in ProgramInfo.KINDS
+            ZoneProgramInfo(shared, zone=zone, kind=kind)
+            for kind in ProgramInfoBase.KINDS
         )
         if zone_kind is zones.ZoneKind.HOB:
             entities.append(HobLevel(shared, zone=zone))
@@ -281,13 +281,38 @@ type ProgramInfoKind = Literal[
 ]
 
 
-class ProgramInfo(VZugEntity[Any], SensorEntity):
-    """State, end or start of the program in one zone, from 'getProgram'.
-
-    For dishwashers and washers (no zones) this reads the program coordinator.
-    """
+class ProgramInfoBase(SensorEntity):
+    """State, end or start of a program, from 'getProgram'."""
 
     KINDS: ClassVar[tuple[ProgramInfoKind, ...]] = get_args(ProgramInfoKind.__value__)
+    vzug_kind: ProgramInfoKind
+
+    def _set_kind(self, kind: ProgramInfoKind) -> None:
+        self.vzug_kind = kind
+        if kind == "program_state":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = list(zones.PROGRAM_STATES)
+        else:
+            self._attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def _value(
+        self,
+        program: Mapping[str, Any] | None,
+        fetched_at: datetime,
+        *,
+        default_status: str | None = None,
+    ) -> str | datetime | None:
+        if self.vzug_kind == "program_state":
+            status = (program or {}).get("status", default_status)
+            return status if status in zones.PROGRAM_STATES else None
+        if self.vzug_kind == "program_end_time":
+            return zones.end_time(program, fetched_at)
+        return zones.start_time(program, fetched_at)
+
+
+class ZoneProgramInfo(ZoneBaseEntity, ProgramInfoBase):
+    """The program of one zone (oven, warming drawer, hob)."""
+
     ZONE_KEYS: ClassVar[dict[ProgramInfoKind, dict[zones.ZoneKind, TranslationKey]]] = {
         "program_state": {
             zones.ZoneKind.OVEN: "program_state_oven",
@@ -306,53 +331,42 @@ class ProgramInfo(VZugEntity[Any], SensorEntity):
         },
     }
 
-    def __init__(
-        self, shared: Shared, coordinator: Any, *, zone: str, kind: ProgramInfoKind
-    ) -> None:
-        super().__init__(
-            shared, coordinator, unique_id_suffix=f"program-{zone or 'main'}-{kind}"
+    def __init__(self, shared: Shared, *, zone: str, kind: ProgramInfoKind) -> None:
+        super().__init__(shared, zone=zone, unique_id_suffix=f"program-{zone}-{kind}")
+        self._set_kind(kind)
+        self._name_after_zone(
+            self.ZONE_KEYS[kind], zone, kind.replace("_", " ").capitalize()
         )
-        self.vzug_zone = zone
-        self.vzug_kind = kind
-        if zone:
-            self._name_after_zone(
-                self.ZONE_KEYS[kind], zone, kind.replace("_", " ").capitalize()
-            )
-        else:
-            self._attr_translation_key = kind
-        if kind == "program_state":
-            self._attr_device_class = SensorDeviceClass.ENUM
-            self._attr_options = list(zones.PROGRAM_STATES)
-            if self._attr_translation_key is None:
-                # no translation to take the icon from, see icons.json
-                self._attr_icon = "mdi:state-machine"
-        else:
-            self._attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    @property
-    def _program(self) -> Mapping[str, Any] | None:
-        data: zones.ZoneState | zones.ProgramState | None = self.coordinator.data
-        if data is None:
-            return None
-        if self.vzug_zone:
-            return cast(zones.ZoneState, data).zones.get(self.vzug_zone)
-        return cast(zones.ProgramState, data).current
+        if kind == "program_state" and self._attr_translation_key is None:
+            # no translation to take the icon from, see icons.json
+            self._attr_icon = "mdi:state-machine"
 
     @property
     def native_value(self) -> str | datetime | None:
-        program = self._program
-        if self.vzug_kind == "program_state":
-            # the program coordinator only keeps a program while one is selected
-            status = (program or {}).get(
-                "status", "idle" if not self.vzug_zone else None
-            )
-            return status if status in zones.PROGRAM_STATES else None
-        if program is None:
+        data: zones.ZoneState | None = self.coordinator.data
+        if data is None:
             return None
-        fetched_at: datetime = self.coordinator.data.fetched_at
-        if self.vzug_kind == "program_end_time":
-            return zones.end_time(program, fetched_at)
-        return zones.start_time(program, fetched_at)
+        return self._value(self.zone_data, data.fetched_at)
+
+
+class MainProgramInfo(VZugEntity[ProgramCoordinator], ProgramInfoBase):
+    """The program of an appliance without zones (dishwasher, washer)."""
+
+    def __init__(self, shared: Shared, *, kind: ProgramInfoKind) -> None:
+        assert shared.program_coord is not None
+        super().__init__(
+            shared, shared.program_coord, unique_id_suffix=f"program-main-{kind}"
+        )
+        self._set_kind(kind)
+        self._attr_translation_key = kind
+
+    @property
+    def native_value(self) -> str | datetime | None:
+        data: zones.ProgramState | None = self.coordinator.data
+        if data is None:
+            return None
+        # the program coordinator only keeps a program while one is selected
+        return self._value(data.current, data.fetched_at, default_status="idle")
 
 
 class TimeLeft(ZoneEntity, SensorEntity):
