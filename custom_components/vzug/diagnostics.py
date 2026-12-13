@@ -62,7 +62,7 @@ async def gather_full_api_sample(shared: Shared) -> dict[str, Any]:
         do_one("zh_mode", shared.client.get_zh_mode()),
         do_one("eco_info", shared.client.get_eco_info()),
         do_one("device_info", shared.client.get_device_info()),
-        do_one("program", shared.client.get_program()),
+        do_one("program", shared.client.get_raw_programs()),
         do_one("all_program_ids", shared.client.get_all_program_ids()),
         do_one("api_version_ai", shared.client.get_api_version("ai")),
         do_one("api_version_hh", shared.client.get_api_version("hh")),
