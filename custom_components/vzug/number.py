@@ -69,7 +69,7 @@ class ProgramSetting(VZugEntity[ProgramCoordinator], NumberEntity):
 
     _attr_mode = NumberMode.BOX
 
-    def __init__(self, shared: Shared, *, key: str) -> None:
+    def __init__(self, shared: Shared, *, key: zones.ProgramSettingKey) -> None:
         assert shared.program_coord is not None
         super().__init__(
             shared, shared.program_coord, unique_id_suffix=f"program-setting-{key}"
@@ -88,7 +88,7 @@ class ProgramSetting(VZugEntity[ProgramCoordinator], NumberEntity):
     def available(self) -> bool:
         return self.shared.state_coord.last_update_success
 
-    def _field(self, field: str) -> float | None:
+    def _field(self, field: zones.Field) -> float | None:
         data = self.coordinator.data
         value = zones.value_field(data.current if data else None, self.vzug_key, field)
         if not isinstance(value, (int, float)):
@@ -218,7 +218,7 @@ def _zone_entities(shared: Shared) -> list[NumberEntity]:
     return entities
 
 
-class Illumination(ZoneEntity, NumberEntity):
+class Illumination(ZoneEntity[zones.Mode], NumberEntity):
     """Interior light of a wine cabinet, 0 (off) to 5."""
 
     _attr_translation_key = "illumination"
@@ -265,7 +265,7 @@ class WarmingDrawerDuration(ZoneEntity, NumberEntity):
         seconds = zones.value_field(self.zone_data, self.vzug_key, "set") or 7200
         shared.warming_drawer_minutes.setdefault(zone, seconds // 60)
 
-    def _limit(self, field: str, default: float) -> float:
+    def _limit(self, field: zones.Field, default: float) -> float:
         seconds = zones.value_field(self.zone_data, self.vzug_key, field)
         return seconds / 60 if isinstance(seconds, (int, float)) else default
 
@@ -332,7 +332,7 @@ class ZoneTemperature(ZoneEntity, NumberEntity):
         await self._write_zone(zones.format_value(value))
 
 
-class BoostDuration(ZoneEntity, RestoreNumber):
+class BoostDuration(ZoneEntity[zones.TimedKey], RestoreNumber):
     """How long SuperCool / SuperFreeze / PartyCooling run when switched on.
 
     Kept by Home Assistant, the appliance has no such setting: the duration is

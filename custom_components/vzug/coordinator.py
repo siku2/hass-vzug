@@ -135,15 +135,15 @@ class Shared:
         self._program_names: dict[int, str] = {}
         # the last V-ZUG-Home mode we raised or cleared the repair issue for
         self._zh_mode: int | None = None
-        self._zone_modes: tuple[str, ...] = ()
+        self._zone_modes: tuple[zones.Mode, ...] = ()
         self._zone_stale_count = 0
         # durations (hours) the SuperCool / SuperFreeze / PartyCooling switches use,
         # per (zone, key), set through their number entities
-        self.boost_hours: dict[tuple[str, str], float] = {}
+        self.boost_hours: dict[tuple[str, zones.TimedKey], float] = {}
         # the oven zone programs are selected in, None for dishwashers / washers
         self.program_zone: str | None = None
         # temperature (°C) and duration (s) to send with the next oven program
-        self.program_settings: dict[str, float] = {}
+        self.program_settings: dict[zones.ProgramSettingKey, float] = {}
         # minutes the warming drawer runs when started, per zone
         self.warming_drawer_minutes: dict[str, float] = {}
         # delayed start (hours) sent with the next 'Send to appliance', 0 = none
@@ -209,7 +209,7 @@ class Shared:
             await self._setup_programs()
             return
 
-        supported: list[str] = []
+        supported: list[zones.Mode] = []
         for mode in zones.ALL_MODES:
             try:
                 await self.client.get_cmd_value(mode, attempts=1)

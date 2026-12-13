@@ -225,7 +225,7 @@ class ZoneBaseEntity(VZugEntity[ZoneCoordinator]):
         return super().available and (not self.vzug_zone or self.zone_data is not None)
 
 
-class ZoneEntity(ZoneBaseEntity):
+class ZoneEntity[KeyT: str = str](ZoneBaseEntity):
     """An entity reading and writing one key of one zone."""
 
     def __init__(
@@ -233,7 +233,7 @@ class ZoneEntity(ZoneBaseEntity):
         shared: Shared,
         *,
         zone: str,
-        key: str,
+        key: KeyT,
         unique_id_suffix: str | None = None,
     ) -> None:
         super().__init__(

@@ -39,10 +39,11 @@ type SwitchMode = Literal["HolidayMode", "SilentPlusMode", "MonoFridgeMode"]
 SWITCH_MODES: tuple[SwitchMode, ...] = get_args(SwitchMode.__value__)
 type SensorMode = Literal["SabbatMode"]
 SENSOR_MODES: tuple[SensorMode, ...] = get_args(SensorMode.__value__)
-UNIT_MODE = "TemperatureUnit"
+UNIT_MODE: Final = "TemperatureUnit"
 # wine cabinets: interior light, '0' (off) to '5'
-ILLUMINATION_MODE = "Illumination"
-ALL_MODES: tuple[str, ...] = (
+ILLUMINATION_MODE: Final = "Illumination"
+type Mode = SwitchMode | SensorMode | Literal["TemperatureUnit", "Illumination"]
+ALL_MODES: tuple[Mode, ...] = (
     *SWITCH_MODES,
     *SENSOR_MODES,
     UNIT_MODE,
@@ -50,6 +51,8 @@ ALL_MODES: tuple[str, ...] = (
 )
 
 type Zone = Mapping[str, Any]
+# the parts of a zone's parameter, ex. {"set": 6.0, "act": 6.0, "min": 3.0, "max": 8.0}
+type Field = Literal["act", "set", "min", "max", "step", "options"]
 
 # program id -> {"key": translation key, "description": {"en": ..., ...}}, from the
 # V-ZUG app's program names. Loaded on import, which Home Assistant runs in an
@@ -108,7 +111,7 @@ def zone_kinds(zones: Mapping[str, Zone]) -> dict[str, ZoneKind]:
 class ZoneState:
     zones: Mapping[str, Zone]
     """'getProgram' entries keyed by their zone name"""
-    modes: Mapping[str, str]
+    modes: Mapping[Mode, str]
     """raw answers to 'getcmd<name>' for the modes this appliance supports"""
     fetched_at: datetime = dataclasses.field(default_factory=dt_util.utcnow)
     """times in 'getProgram' are seconds from this moment"""
@@ -202,7 +205,7 @@ def can_toggle(zone: Zone | None, key: str) -> bool:
     return isinstance(options, list) and True in options and False in options
 
 
-def value_field(zone: Zone | None, key: str, field: str) -> Any:
+def value_field(zone: Zone | None, key: str, field: Field) -> Any:
     """ex. value_field(zone, "temp", "set") -> 6.0, None when missing."""
     if not zone:
         return None
@@ -248,7 +251,7 @@ def mode_is_on(raw: str | None) -> bool | None:
 PROGRAM_STATES = ("active", "paused", "timed", "selected", "idle", "locked")
 
 
-def _seconds(zone: Zone | None, key: str, field: str) -> float | None:
+def _seconds(zone: Zone | None, key: str, field: Field) -> float | None:
     value = value_field(zone, key, field)
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         return None
@@ -272,7 +275,7 @@ def start_time(zone: Zone | None, fetched_at: datetime) -> datetime | None:
     return None if seconds is None else fetched_at + timedelta(seconds=seconds)
 
 
-def temperature_unit(modes: Mapping[str, str]) -> str:
+def temperature_unit(modes: Mapping[Mode, str]) -> str:
     return "°F" if "F" in modes.get(UNIT_MODE, "") else "°C"
 
 
@@ -299,11 +302,12 @@ def current_program(
 
 
 # what an oven program can be sent with, besides its on/off options
-PROGRAM_SETTINGS = ("temp", "duration")
+type ProgramSettingKey = Literal["temp", "duration"]
+PROGRAM_SETTINGS: tuple[ProgramSettingKey, ...] = get_args(ProgramSettingKey.__value__)
 
 
 def program_settings(
-    program: Mapping[str, Any] | None, wanted: Mapping[str, float]
+    program: Mapping[str, Any] | None, wanted: Mapping[ProgramSettingKey, float]
 ) -> dict[str, int]:
     """The temperature (°C) and duration (s) to send with an oven program.
 
