@@ -82,7 +82,7 @@ class Light(ZoneEntity, SwitchEntity):
         await self.coordinator.async_request_refresh()
 
 
-class TimedFunction(ZoneEntity, SwitchEntity):
+class TimedFunction(ZoneEntity[zones.TimedKey], SwitchEntity):
     """SuperCool, SuperFreeze or PartyCooling.
 
     On runs it for the duration set on the matching number entity, the appliance
@@ -119,7 +119,7 @@ class TimedFunction(ZoneEntity, SwitchEntity):
         await self._write_zone("0")
 
 
-class Mode(ZoneEntity, SwitchEntity):
+class Mode(ZoneEntity[zones.SwitchMode], SwitchEntity):
     """An on/off 'cmd' setting of the whole appliance (Holiday, SilentPlus)."""
 
     KEYS: ClassVar[dict[zones.SwitchMode, TranslationKey]] = {

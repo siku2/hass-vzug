@@ -248,7 +248,7 @@ class HobLevel(ZoneEntity, SensorEntity):
 class OvenValue(ZoneEntity, SensorEntity):
     """A reading of the cooking chamber. Values only show while a program runs."""
 
-    VALUES: ClassVar[dict[tuple[str, str], TranslationKey]] = {
+    VALUES: ClassVar[dict[tuple[str, zones.Field], TranslationKey]] = {
         ("temp", "act"): "cavity_temperature",
         ("temp", "set"): "cavity_target_temperature",
         ("probetemp", "act"): "probe_temperature",
@@ -257,7 +257,9 @@ class OvenValue(ZoneEntity, SensorEntity):
         ("doorStatus", "act"): "door_status",
     }
 
-    def __init__(self, shared: Shared, *, zone: str, key: str, field: str) -> None:
+    def __init__(
+        self, shared: Shared, *, zone: str, key: str, field: zones.Field
+    ) -> None:
         super().__init__(
             shared,
             zone=zone,
@@ -369,7 +371,7 @@ class MainProgramInfo(VZugEntity[ProgramCoordinator], ProgramInfoBase):
         return self._value(data.current, data.fetched_at, default_status="idle")
 
 
-class TimeLeft(ZoneEntity, SensorEntity):
+class TimeLeft(ZoneEntity[zones.TimedKey], SensorEntity):
     """Minutes left of a running SuperCool / SuperFreeze / PartyCooling, else 0."""
 
     _attr_device_class = SensorDeviceClass.DURATION
@@ -396,7 +398,7 @@ class TimeLeft(ZoneEntity, SensorEntity):
         return -(-left // 60) if left else 0
 
 
-class ModeSensor(ZoneEntity, SensorEntity):
+class ModeSensor(ZoneEntity[zones.SensorMode], SensorEntity):
     """A 'cmd' mode we only show, ex. Sabbath: switching it on turns off the
     appliance's alarms and buttons, which is not something to do remotely."""
 

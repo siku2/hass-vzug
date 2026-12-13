@@ -107,7 +107,7 @@ class ProgramSelect(VZugEntity[ProgramCoordinator], SelectEntity):
         await self.coordinator.async_request_refresh()
 
 
-class TemperatureUnit(ZoneEntity, SelectEntity):
+class TemperatureUnit(ZoneEntity[zones.Mode], SelectEntity):
     """°C or °F on the appliance's display; Home Assistant follows it."""
 
     _attr_translation_key = "temperature_unit"
