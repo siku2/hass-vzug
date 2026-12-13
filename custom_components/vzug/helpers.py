@@ -28,35 +28,3 @@ def strip_icons(text: str) -> str:
     """
     visible = "".join(c for c in text if unicodedata.category(c) != "Co")
     return " ".join(visible.split())
-
-
-def zone_label(zone: str) -> str:
-    """'fridge1' -> 'fridge', used as translation placeholder"""
-    return zone.rstrip("0123456789")
-
-
-# translation keys must be snake_case
-_SNAKE = {
-    "superCool": "super_cool",
-    "superFreeze": "super_freeze",
-    "partyCooling": "party_cooling",
-    "HolidayMode": "holiday_mode",
-    "SilentPlusMode": "silent_plus_mode",
-    "SabbatMode": "sabbath_mode",
-    "MonoFridgeMode": "mono_fridge_mode",
-    "TemperatureUnit": "temperature_unit",
-}
-# zones we have translations for, anything else gets a generated name
-KNOWN_ZONE_LABELS = ("fridge", "freezer")
-
-
-def zone_translation(prefix: str, zone: str) -> tuple[str | None, str | None]:
-    """(translation_key, fallback name) for an entity about one zone."""
-    label = zone_label(zone)
-    if label in KNOWN_ZONE_LABELS:
-        return f"{prefix}_{label}", None
-    return None, f"{prefix.replace('_', ' ').capitalize()} {zone}"
-
-
-def snake(key: str) -> str:
-    return _SNAKE.get(key, key.lower())

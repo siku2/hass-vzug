@@ -49,7 +49,7 @@ _CMD_FILE = "hh_get_cmd.json"
 # commands that change something, the appliance answers them with an empty 200
 _WRITE_PREFIXES = ("set", "do", "check")
 
-Override = Callable[[str | None], httpx.Response] | httpx.Response | Exception
+type Override = Callable[[str | None], httpx.Response] | httpx.Response | Exception
 
 REALM = "vzug-test"
 NONCE = "dcd98b7102dd2f0e8b11d0f600bfb0c093"

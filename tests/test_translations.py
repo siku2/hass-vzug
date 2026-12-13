@@ -2,10 +2,26 @@
 
 import json
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+
+from custom_components.vzug import api, zones
+from custom_components.vzug.binary_sensor import Door, ProgramFlag
+from custom_components.vzug.number import BoostDuration, ZoneTemperature
+from custom_components.vzug.sensor import (
+    DoorOpenDuration,
+    DoorOpenings,
+    ModeSensor,
+    ProgramInfo,
+    ProgramInfoKind,
+    ProgramValue,
+    TimeLeft,
+)
+from custom_components.vzug.switch import Mode, TimedFunction
+from custom_components.vzug.translation import TranslationKey
 
 from .appliance import DEVICES, ApplianceNetwork
 from .common import setup_appliance
@@ -34,6 +50,42 @@ def test_every_icon_has_a_translated_entity() -> None:
     for platform, entities in icons.items():
         for key in entities:
             assert key in english.get(platform, {}), f"{platform}.{key}"
+
+
+# (platform, table, the appliance keys it must cover or None for any subset)
+KEY_TABLES = [
+    ("binary_sensor", Door.ZONE_KEYS, None),
+    ("binary_sensor", ProgramFlag.KEYS, zones.ProgramFlagKey),
+    ("number", ZoneTemperature.ZONE_KEYS, None),
+    ("number", BoostDuration.KEYS, zones.TimedKey),
+    ("sensor", TimeLeft.KEYS, zones.TimedKey),
+    ("sensor", ModeSensor.KEYS, zones.SensorMode),
+    ("sensor", DoorOpenings.KEYS, api.DoorOpeningPeriod),
+    ("sensor", DoorOpenDuration.KEYS, api.DoorOpeningPeriod),
+    ("sensor", ProgramValue.KEYS, zones.ProgramValueKey),
+    *(("sensor", keys, None) for keys in ProgramInfo.ZONE_KEYS.values()),
+    ("switch", TimedFunction.KEYS, zones.TimedKey),
+    ("switch", Mode.KEYS, zones.SwitchMode),
+]
+
+
+def test_translation_key_type_matches_english() -> None:
+    english = _load(COMPONENT / "translations" / "en.json")["entity"]
+    keys = {key for platform in english.values() for key in platform}
+    assert set(get_args(TranslationKey.__value__)) == keys
+
+
+@pytest.mark.parametrize(("platform", "table", "covers"), KEY_TABLES)
+def test_key_tables_fit_their_platform(platform, table, covers) -> None:
+    english = _load(COMPONENT / "translations" / "en.json")["entity"]
+    for key in table.values():
+        assert "name" in english[platform].get(key, {}), f"{platform}.{key}"
+    if covers is not None:
+        assert set(table) == set(get_args(covers.__value__))
+
+
+def test_program_info_has_a_table_per_kind() -> None:
+    assert set(ProgramInfo.ZONE_KEYS) == set(get_args(ProgramInfoKind.__value__))
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

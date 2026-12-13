@@ -72,6 +72,23 @@ def test_running_and_remaining():
 
 
 @pytest.mark.parametrize(
+    ("name", "zone", "kind"),
+    [
+        ("fridge1", {}, zones.ZoneKind.FRIDGE),
+        ("freezer2", {}, zones.ZoneKind.FREEZER),
+        ("cookingChamber1", {}, zones.ZoneKind.OVEN),
+        ("steamer1", {"doorStatus": {"act": "closed"}}, zones.ZoneKind.OVEN),
+        ("warmingDrawer1", {}, zones.ZoneKind.WARMING_DRAWER),
+        ("countdown1", {}, zones.ZoneKind.TIMER),
+        ("1", {}, zones.ZoneKind.HOB),
+        ("mystery1", {}, zones.ZoneKind.OTHER),
+    ],
+)
+def test_zone_kind(name, zone, kind):
+    assert zones.zone_kind(name, zone) is kind
+
+
+@pytest.mark.parametrize(
     ("value", "expected"),
     [(7, "7"), (7.0, "7"), (-18.0, "-18"), (6.5, "6.5"), (0, "0")],
 )

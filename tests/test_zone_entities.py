@@ -33,6 +33,7 @@ def _shared(raw=COMBI_COOLER, modes=MODES):
     coord.last_update_success = True
     return SimpleNamespace(
         zone_coord=coord,
+        zone_kinds=zones.zone_kinds(coord.data.zones),
         state_coord=MagicMock(last_update_success=True),
         client=MagicMock(set_zone_value=AsyncMock(), set_cmd_value=AsyncMock()),
         unique_id_prefix="fc:1b:ff:06:6e:8e",
@@ -152,6 +153,12 @@ def test_doors():
     assert Door(shared, zone="fridge1").is_on is False
     assert Door(shared, zone="freezer1").is_on is True
     assert Door(shared, zone="freezer1").translation_key == "door_freezer"
+    with_oven = _shared(
+        [*COMBI_COOLER, {"zone": "cookingChamber1", "doorClosed": True}]
+    )
+    oven = Door(with_oven, zone="cookingChamber1")
+    assert oven.translation_key is None
+    assert oven.name == "Door cookingChamber1"
 
 
 def test_zone_disappearing_makes_entities_unavailable():
@@ -168,6 +175,7 @@ def bare_shared():
     instance.config_entry = MagicMock()
     instance.client = MagicMock()
     instance.zone_coord = None
+    instance.zone_kinds = {}
     instance._zone_modes = ()
     instance._zone_stale_count = 0
     instance.program_zone = None

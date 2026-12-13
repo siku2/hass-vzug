@@ -171,11 +171,62 @@
           "locked": "Gesperrt"
         }
       },
+      "program_state_hob": {
+        "name": "Kochzone {zone} Programmstatus",
+        "state": {
+          "active": "Läuft",
+          "paused": "Unterbrochen",
+          "timed": "Startaufschub",
+          "selected": "Ausgewählt",
+          "idle": "Bereit",
+          "locked": "Gesperrt"
+        }
+      },
       "program_end_time": {
         "name": "Programmende"
       },
+      "program_end_time_hob": {
+        "name": "Kochzone {zone} Programmende"
+      },
       "program_start_time": {
         "name": "Programmstart"
+      },
+      "program_start_time_hob": {
+        "name": "Kochzone {zone} Programmstart"
+      },
+      "program_state_oven": {
+        "name": "Programmstatus Garraum",
+        "state": {
+          "active": "Läuft",
+          "paused": "Unterbrochen",
+          "timed": "Startaufschub",
+          "selected": "Ausgewählt",
+          "idle": "Bereit",
+          "locked": "Gesperrt"
+        }
+      },
+      "program_end_time_oven": {
+        "name": "Programmende Garraum"
+      },
+      "program_start_time_oven": {
+        "name": "Programmstart Garraum"
+      },
+      "program_state_warming_drawer": {
+        "name": "Programmstatus Wärmeschublade",
+        "state": {
+          "active": "Läuft",
+          "paused": "Unterbrochen",
+          "timed": "Startaufschub",
+          "selected": "Ausgewählt",
+          "idle": "Bereit",
+          "locked": "Gesperrt"
+        }
+      },
+      "program_end_time_warming_drawer": {
+        "name": "Programmende Wärmeschublade"
+      },
+      "program_start_time_warming_drawer": {
+        "name": "Programmstart Wärmeschublade"
       },
       "zh_mode": {
         "name": "V-ZUG-Home-Modus",
@@ -215,34 +266,34 @@
       "door_openings_today": {
         "name": "Türöffnungen {door} heute"
       },
-      "door_openings_sevendayaverage": {
+      "door_openings_seven_day_average": {
         "name": "Türöffnungen {door}, 7-Tage-Schnitt"
       },
-      "door_openings_thirtydayaverage": {
+      "door_openings_thirty_day_average": {
         "name": "Türöffnungen {door}, 30-Tage-Schnitt"
       },
       "door_open_duration_today": {
         "name": "Türöffnungsdauer {door} heute"
       },
-      "door_open_duration_sevendayaverage": {
+      "door_open_duration_seven_day_average": {
         "name": "Türöffnungsdauer {door}, 7-Tage-Schnitt"
       },
-      "door_open_duration_thirtydayaverage": {
+      "door_open_duration_thirty_day_average": {
         "name": "Türöffnungsdauer {door}, 30-Tage-Schnitt"
       },
       "hob_level": {
         "name": "Kochzone {zone} Leistungsstufe"
       },
-      "filllevela": {
+      "fill_level_a": {
         "name": "OptiDos Tank A Füllstand"
       },
-      "filllevelb": {
+      "fill_level_b": {
         "name": "OptiDos Tank B Füllstand"
       },
-      "optidoslevela": {
+      "optidos_level_a": {
         "name": "OptiDos Tank A Füllstand"
       },
-      "optidoslevelb": {
+      "optidos_level_b": {
         "name": "OptiDos Tank B Füllstand"
       }
     },
@@ -273,25 +324,25 @@
       "pan_detected": {
         "name": "Kochzone {zone} Pfanne erkannt"
       },
-      "energysaving": {
+      "energy_saving": {
         "name": "EnergySaving"
       },
-      "partialload": {
+      "partial_load": {
         "name": "Teilbeladung"
       },
-      "optistart": {
+      "opti_start": {
         "name": "OptiStart"
       },
-      "steamfinish": {
+      "steam_finish": {
         "name": "SteamFinish"
       },
-      "rinseplus": {
+      "rinse_plus": {
         "name": "RinsePlus"
       },
-      "dryplus": {
+      "dry_plus": {
         "name": "DryPlus"
       },
-      "addwash": {
+      "add_wash": {
         "name": "Wäsche nachlegen möglich"
       }
     },

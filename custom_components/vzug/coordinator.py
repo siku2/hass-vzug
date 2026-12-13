@@ -21,7 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 type VZugConfigEntry = ConfigEntry[Shared]
 """A config entry of this integration, its runtime_data is the appliance."""
 
-StateCoordinator = DataUpdateCoordinator[api.AggState]
+type StateCoordinator = DataUpdateCoordinator[api.AggState]
 # 'getDeviceStatus' wakes the appliance and it stays awake for ~20s afterwards, so
 # polling it every 30s keeps the appliance awake around the clock. While a program
 # runs it is awake anyway and polling is free; in standby we only ask the AI module
@@ -31,7 +31,7 @@ STATE_COORD_ACTIVE_INTERVAL = timedelta(seconds=30)
 STATE_COORD_IDLE_INTERVAL = timedelta(seconds=60)
 STATE_COORD_IDLE_PROBE_INTERVAL = timedelta(minutes=5)
 
-UpdateCoordinator = DataUpdateCoordinator[api.AggUpdateStatus]
+type UpdateCoordinator = DataUpdateCoordinator[api.AggUpdateStatus]
 UPDATE_COORD_IDLE_INTERVAL = timedelta(hours=6)
 UPDATE_COORD_ACTIVE_INTERVAL = timedelta(seconds=5)
 # an update run doesn't always end in one go: the status drops back to 'idle' when
@@ -43,20 +43,20 @@ UPDATE_COORD_ACTIVE_INTERVAL = timedelta(seconds=5)
 UPDATE_COORD_SETTLE_INTERVAL = timedelta(minutes=1)
 UPDATE_COORD_SETTLE_PERIOD = timedelta(minutes=30)
 
-ZoneCoordinator = DataUpdateCoordinator[zones.ZoneState]
+type ZoneCoordinator = DataUpdateCoordinator[zones.ZoneState]
 # refrigerators are always awake, and the remaining time of a running SuperCool /
 # timer is only interesting if it moves along
 ZONE_COORD_INTERVAL = timedelta(seconds=30)
 ZONE_MAX_STALE_UPDATES = 3
 
-ProgramCoordinator = DataUpdateCoordinator[zones.ProgramState]
+type ProgramCoordinator = DataUpdateCoordinator[zones.ProgramState]
 # 'getProgram' only tells which program is selected or running. It talks to the
 # appliance itself, so it is polled no more often than the standby status probe: a
 # program picked on the panel shows up within this interval, one picked through
 # Home Assistant right away.
 PROGRAM_COORD_INTERVAL = STATE_COORD_IDLE_PROBE_INTERVAL
 
-ConfigCoordinator = DataUpdateCoordinator[api.AggConfig]
+type ConfigCoordinator = DataUpdateCoordinator[api.AggConfig]
 # the config tree is a snapshot of the appliance's settings, so it barely ever
 # changes on its own. Polling it every few minutes only widens the window for the
 # transient failures this API is prone to, so it is refreshed on demand instead:
@@ -130,6 +130,7 @@ class Shared:
 
         # only created for appliances that report zones, see '_setup_zones'
         self.zone_coord = None
+        self.zone_kinds: dict[str, zones.ZoneKind] = {}
         self.program_coord = None
         self._program_names: dict[int, str] = {}
         # the last V-ZUG-Home mode we raised or cleared the repair issue for
@@ -227,10 +228,11 @@ class Shared:
             update_method=self._fetch_zones,
         )
         await self.zone_coord.async_config_entry_first_refresh()
+        self.zone_kinds = zones.zone_kinds(self.zone_coord.data.zones)
 
         # ovens and steamers also get a program to pick, for their cooking chamber
-        for name, zone in zones.index_zones(raw_programs).items():
-            if zones.is_oven_zone(name, zone):
+        for name, kind in self.zone_kinds.items():
+            if kind is zones.ZoneKind.OVEN:
                 self.program_zone = name
                 await self._setup_programs()
                 break
