@@ -187,47 +187,6 @@ class DeviceInfo(TypedDict, total=False):
     zhMode: int
 
 
-class ProgramOptionA(TypedDict, total=False):
-    min: int
-    max: int
-    step: int
-
-
-class ProgramOptionB(TypedDict, total=False):
-    set: bool
-    options: list[Any]
-
-
-class ProgramOption(ProgramOptionA, ProgramOptionB): ...
-
-
-class ProgramInfo(TypedDict, total=False):
-    id: int
-    name: str
-    status: Literal["selected"] | str
-    stepIds: list[int]
-
-
-@dataclasses.dataclass(slots=True, kw_only=True)
-class Program:
-    info: ProgramInfo
-    options: dict[str, ProgramOption]
-
-    @classmethod
-    def build(cls, raw: dict[str, Any]) -> Program:
-        info = {}
-        options = raw.copy()
-        for key in ProgramInfo.__required_keys__ | ProgramInfo.__optional_keys__:
-            # extract all ProgramInfo keys from 'options' to 'info'
-            try:
-                info[key] = options[key]
-            except LookupError:
-                pass
-            else:
-                del options[key]
-        return Program(info=cast(ProgramInfo, info), options=options)
-
-
 @dataclasses.dataclass(slots=True, kw_only=True)
 class AggState:
     zh_mode: int
@@ -1033,17 +992,6 @@ class VZugApi:
             response=DeviceInfo,
             value_on_err=(lambda: DeviceInfo()) if default_on_error else None,
         )
-
-    async def get_program(self) -> list[Program]:
-        # TODO: this is interesting but what can we do with it??
-        # [{"id":52,"name":"Alltag Kurz","status":"selected","starttime":{"min":0,"max":86400,"step":600},"duration":{"set":2460}, "energySaving":{"set":false,"options":[true,false]},"optiStart":{"set":false},"steamfinish":{"set":false,"options":[true,false]},"partialload":{"set":false,"options":[true,false]},"rinsePlus":{"set":false,"options":[true,false]},"dryPlus":{"set":false,"options":[true,false]},"stepIds":[82,81,82,79,78,76,73,74,75,72,71,70]}]
-        # [{"id":50,"name":"Eco",        "status":"selected","starttime":{"min":0,"max":86400,"step":600},"duration":{"set":22440},"energySaving":{"set":false,"options":[true,false]},"optiStart":{"set":false},"steamfinish":{"set":true, "options":[true,false]},"partialload":{"set":false,"options":[true,false]},"rinsePlus":{"set":false,"options":[true,false]},"dryPlus":{"set":false,"options":[true,false]},"stepIds":[79,81,79,78,74,75,72,70]}]
-        raw_programs = await self._command(
-            "hh",
-            command="getProgram",
-            response=list[dict[str, Any]],
-        )
-        return [Program.build(raw) for raw in raw_programs]
 
     async def set_program(
         self, program_id: int, options: dict[str, Any] | None = None

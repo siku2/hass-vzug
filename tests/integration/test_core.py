@@ -225,12 +225,6 @@ async def assert_aggregate_state(vzug_client, expected_result, expect_energy: bo
     )
 
 
-# async def assert_hh_get_program(vzug_client, expected_result):
-#     program = await vzug_client.get_program()
-# This data structure is all over the place
-# No meaningful tests yet
-
-
 async def assert_hh_get_zh_mode(vzug_client, expected_result):
     zh_mode = await vzug_client.get_zh_mode(default_on_error=True)
     assert zh_mode == expected_result.hh_zh_mode

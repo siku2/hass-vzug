@@ -500,11 +500,7 @@
       'model_description': 'AdoraDish V6000 Emulator',
       'program': list([
         dict({
-          'info': dict({
-            'status': 'idle',
-          }),
-          'options': dict({
-          }),
+          'status': 'idle',
         }),
       ]),
       'update_status': dict({
@@ -1694,14 +1690,10 @@
       'model_description': 'AdoraWash V6000 Emulator',
       'program': list([
         dict({
-          'info': dict({
-            'status': 'idle',
+          'hygiene': dict({
+            'act': False,
           }),
-          'options': dict({
-            'hygiene': dict({
-              'act': False,
-            }),
-          }),
+          'status': 'idle',
         }),
       ]),
       'update_status': dict({
@@ -2008,63 +2000,51 @@
       'model_description': 'CombairSteamer V6000 76C Emulator',
       'program': list([
         dict({
-          'info': dict({
-            'status': 'idle',
+          'doorStatus': dict({
+            'act': 'closed',
           }),
-          'options': dict({
-            'doorStatus': dict({
-              'act': 'closed',
-            }),
-            'light': dict({
-              'options': list([
-                False,
-                True,
-              ]),
-              'set': False,
-            }),
-            'preheatStatus': dict({
-              'act': 'inactive',
-            }),
-            'probeInserted': dict({
-              'act': False,
-            }),
-            'zone': 'cookingChamber1',
+          'light': dict({
+            'options': list([
+              False,
+              True,
+            ]),
+            'set': False,
           }),
+          'preheatStatus': dict({
+            'act': 'inactive',
+          }),
+          'probeInserted': dict({
+            'act': False,
+          }),
+          'status': 'idle',
+          'zone': 'cookingChamber1',
         }),
         dict({
-          'info': dict({
-            'status': 'idle',
+          'duration': dict({
+            'max': 259200,
+            'min': 10,
+            'set': 300,
+            'step': 10,
           }),
-          'options': dict({
-            'duration': dict({
-              'max': 259200,
-              'min': 10,
-              'set': 300,
-              'step': 10,
-            }),
-            'zone': 'countdown1',
-          }),
+          'status': 'idle',
+          'zone': 'countdown1',
         }),
         dict({
-          'info': dict({
-            'status': 'idle',
+          'duration': dict({
+            'act': 7200,
+            'max': 43200,
+            'min': 1800,
+            'set': 7200,
+            'step': 60,
           }),
-          'options': dict({
-            'duration': dict({
-              'act': 7200,
-              'max': 43200,
-              'min': 1800,
-              'set': 7200,
-              'step': 60,
-            }),
-            'endtime': dict({
-              'act': 7200,
-              'max': 93540,
-              'min': 7200,
-              'step': 60,
-            }),
-            'zone': 'warmingDrawer1',
+          'endtime': dict({
+            'act': 7200,
+            'max': 93540,
+            'min': 7200,
+            'step': 60,
           }),
+          'status': 'idle',
+          'zone': 'warmingDrawer1',
         }),
       ]),
       'update_status': dict({
@@ -2341,69 +2321,57 @@
       'model_description': 'CombiCooler V4000',
       'program': list([
         dict({
-          'info': dict({
-            'id': 2000,
-            'status': 'active',
+          'doorClosed': True,
+          'id': 2000,
+          'partyCooling': dict({
+            'max': 172800,
+            'min': 0,
           }),
-          'options': dict({
-            'doorClosed': True,
-            'partyCooling': dict({
-              'max': 172800,
-              'min': 0,
-            }),
-            'superCool': dict({
-              'max': 86400,
-              'min': 0,
-            }),
-            'temp': dict({
-              'act': 6.0,
-              'max': 8.0,
-              'min': 3.0,
-              'set': 6.0,
-            }),
-            'zone': 'fridge1',
+          'status': 'active',
+          'superCool': dict({
+            'max': 86400,
+            'min': 0,
           }),
+          'temp': dict({
+            'act': 6.0,
+            'max': 8.0,
+            'min': 3.0,
+            'set': 6.0,
+          }),
+          'zone': 'fridge1',
         }),
         dict({
-          'info': dict({
-            'id': 2001,
-            'status': 'active',
+          'doorClosed': False,
+          'id': 2001,
+          'partyCooling': dict({
+            'max': 172800,
+            'min': 0,
           }),
-          'options': dict({
-            'doorClosed': False,
-            'partyCooling': dict({
-              'max': 172800,
-              'min': 0,
-            }),
-            'superFreeze': dict({
-              'act': 3596,
-              'max': 194400,
-              'min': 0,
-              'set': 3600,
-            }),
-            'temp': dict({
-              'act': -18.0,
-              'max': -14.0,
-              'min': -22.0,
-              'set': -18.0,
-            }),
-            'zone': 'freezer1',
+          'status': 'active',
+          'superFreeze': dict({
+            'act': 3596,
+            'max': 194400,
+            'min': 0,
+            'set': 3600,
           }),
+          'temp': dict({
+            'act': -18.0,
+            'max': -14.0,
+            'min': -22.0,
+            'set': -18.0,
+          }),
+          'zone': 'freezer1',
         }),
         dict({
-          'info': dict({
-            'id': 9000,
-            'status': 'active',
+          'duration': dict({
+            'act': 597,
+            'max': 35700,
+            'min': 0,
+            'set': 600,
           }),
-          'options': dict({
-            'duration': dict({
-              'act': 597,
-              'max': 35700,
-              'min': 0,
-              'set': 600,
-            }),
-            'zone': 'countdown1',
-          }),
+          'id': 9000,
+          'status': 'active',
+          'zone': 'countdown1',
         }),
       ]),
       'update_status': dict({
