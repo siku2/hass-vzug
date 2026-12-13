@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import zones
 from .coordinator import ProgramCoordinator, Shared, StateCoordinator, VZugConfigEntry
-from .entity import VZugEntity, ZoneEntity
+from .entity import VZugEntity, ZoneBaseEntity, ZoneEntity, zone_unique_id
 from .translation import TranslationKey
 
 PARALLEL_UPDATES = 0
@@ -76,13 +76,15 @@ class ProbeInserted(ZoneEntity, BinarySensorEntity):
         return zones.flag(self.zone_data, self.vzug_key)
 
 
-class TimerRinging(ZoneEntity, BinarySensorEntity):
+class TimerRinging(ZoneBaseEntity, BinarySensorEntity):
     """The kitchen timer ran out and rings until someone stops it."""
 
     _attr_translation_key = "timer_ringing"
 
     def __init__(self, shared: Shared, *, zone: str) -> None:
-        super().__init__(shared, zone=zone, key="ringing")
+        super().__init__(
+            shared, zone=zone, unique_id_suffix=zone_unique_id(zone, "ringing")
+        )
 
     @property
     def is_on(self) -> bool:
@@ -130,13 +132,15 @@ class Door(ZoneEntity, BinarySensorEntity):
         return None if closed is None else not closed
 
 
-class PanDetected(ZoneEntity, BinarySensorEntity):
+class PanDetected(ZoneBaseEntity, BinarySensorEntity):
     """A pan stands on this hob zone. Its position and size are attributes."""
 
     _attr_translation_key = "pan_detected"
 
     def __init__(self, shared: Shared, *, zone: str) -> None:
-        super().__init__(shared, zone=zone, key="pan")
+        super().__init__(
+            shared, zone=zone, unique_id_suffix=zone_unique_id(zone, "pan")
+        )
         self._attr_translation_placeholders = {"zone": zones.hob_zone_letter(zone)}
 
     @property

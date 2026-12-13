@@ -13,9 +13,10 @@ from .entity import (
     UserConfigEntity,
     VZugBaseEntity,
     VZugEntity,
-    ZoneEntity,
+    ZoneBaseEntity,
     user_config_entities,
     vzug_action,
+    zone_unique_id,
 )
 
 PARALLEL_UPDATES = 1
@@ -73,11 +74,13 @@ class StopProgram(VZugEntity[ProgramCoordinator], ButtonEntity):
         await self.coordinator.async_request_refresh()
 
 
-class StopZone(ZoneEntity, ButtonEntity):
+class StopZone(ZoneBaseEntity, ButtonEntity):
     """Stop the program of one zone (oven, warming drawer)."""
 
     def __init__(self, shared: Shared, *, zone: str) -> None:
-        super().__init__(shared, zone=zone, key="stop")
+        super().__init__(
+            shared, zone=zone, unique_id_suffix=zone_unique_id(zone, "stop")
+        )
         if self.zone_kind is zones.ZoneKind.WARMING_DRAWER:
             self._attr_translation_key = "stop_warming_drawer"
         else:
@@ -89,13 +92,15 @@ class StopZone(ZoneEntity, ButtonEntity):
         await self.coordinator.async_request_refresh()
 
 
-class StartWarmingDrawer(ZoneEntity, ButtonEntity):
+class StartWarmingDrawer(ZoneBaseEntity, ButtonEntity):
     """Select the warming drawer for the set duration, as the V-ZUG app does."""
 
     _attr_translation_key = "start_warming_drawer"
 
     def __init__(self, shared: Shared, *, zone: str) -> None:
-        super().__init__(shared, zone=zone, key="start")
+        super().__init__(
+            shared, zone=zone, unique_id_suffix=zone_unique_id(zone, "start")
+        )
 
     @vzug_action
     async def async_press(self) -> None:
