@@ -469,6 +469,40 @@ def test_program_info_for_an_oven_zone():
     assert start.native_value is None
 
 
+def test_program_info_of_a_disappearing_zone_is_unavailable():
+    from custom_components.vzug.sensor import ZoneProgramInfo
+
+    shared = _shared(raw=[{"id": 4, "status": "active", "zone": "cookingChamber1"}])
+    state = ZoneProgramInfo(shared, zone="cookingChamber1", kind="program_state")
+    assert state.available is True
+    shared.zone_coord.data = zones.ZoneState(zones={}, modes={})
+    assert state.available is False
+
+
+def test_program_info_while_a_dishwasher_runs():
+    from datetime import timedelta
+
+    from custom_components.vzug.sensor import MainProgramInfo
+
+    shared = _dishwasher_shared(
+        {**QUICK_SELECTED, "status": "timed", "starttime": {"act": 600}}
+    )
+    fetched = shared.program_coord.data.fetched_at
+    assert MainProgramInfo(shared, kind="program_state").native_value == "timed"
+    assert MainProgramInfo(shared, kind="program_start_time").native_value == (
+        fetched + timedelta(seconds=600)
+    )
+    shared.program_coord.data = zones.ProgramState(
+        names=DISHWASHER_NAMES,
+        current={**QUICK_SELECTED, "status": "active", "duration": {"act": 1200}},
+    )
+    fetched = shared.program_coord.data.fetched_at
+    assert MainProgramInfo(shared, kind="program_state").native_value == "active"
+    assert MainProgramInfo(shared, kind="program_end_time").native_value == (
+        fetched + timedelta(seconds=1200)
+    )
+
+
 def test_program_info_while_a_dishwasher_is_idle():
     from custom_components.vzug.sensor import MainProgramInfo
 
