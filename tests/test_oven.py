@@ -36,6 +36,7 @@ def _shared(raw=STEAMER):
     )
     return SimpleNamespace(
         zone_coord=coord,
+        zone_kinds=zones.zone_kinds(coord.data.zones),
         client=client,
         unique_id_prefix="fc:1b:ff:00:00:01",
         device_info={},

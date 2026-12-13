@@ -65,19 +65,19 @@
                     "disabled": "mdi:cloud-off-outline"
                 }
             },
-            "door_open_duration_sevendayaverage": {
+            "door_open_duration_seven_day_average": {
                 "default": "mdi:door-open"
             },
-            "door_open_duration_thirtydayaverage": {
+            "door_open_duration_thirty_day_average": {
                 "default": "mdi:door-open"
             },
             "door_open_duration_today": {
                 "default": "mdi:door-open"
             },
-            "door_openings_sevendayaverage": {
+            "door_openings_seven_day_average": {
                 "default": "mdi:door-open"
             },
-            "door_openings_thirtydayaverage": {
+            "door_openings_thirty_day_average": {
                 "default": "mdi:door-open"
             },
             "door_openings_today": {
@@ -105,6 +105,15 @@
                 "default": "mdi:bell"
             },
             "program_state": {
+                "default": "mdi:state-machine"
+            },
+            "program_state_hob": {
+                "default": "mdi:state-machine"
+            },
+            "program_state_oven": {
+                "default": "mdi:state-machine"
+            },
+            "program_state_warming_drawer": {
                 "default": "mdi:state-machine"
             },
             "time_left_party_cooling": {

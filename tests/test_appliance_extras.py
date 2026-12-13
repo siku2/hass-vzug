@@ -10,7 +10,7 @@ from custom_components.vzug.api import VZugApi, door_openings
 from custom_components.vzug.binary_sensor import PanDetected, ProgramFlag
 from custom_components.vzug.number import Illumination
 from custom_components.vzug.select import TemperatureUnit
-from custom_components.vzug.sensor import HobLevel, ProgramValue
+from custom_components.vzug.sensor import HobLevel, ProgramInfo, ProgramValue
 from custom_components.vzug.sensor import _zone_entities as sensor_entities
 
 HOB = [
@@ -32,6 +32,7 @@ def _shared(raw, modes=None):
     coord.data = zones.ZoneState(zones=zones.index_zones(raw), modes=modes or {})
     return SimpleNamespace(
         zone_coord=coord,
+        zone_kinds=zones.zone_kinds(coord.data.zones),
         client=MagicMock(set_cmd_value=AsyncMock()),
         unique_id_prefix="fc:1b:ff:00:00:02",
         device_info={},
@@ -45,6 +46,13 @@ def test_hob_zones_are_read_only_readings():
     assert levels[1]._attr_translation_placeholders == {"zone": "B"}
     assert PanDetected(shared, zone="1").is_on is True
     assert PanDetected(shared, zone="2").is_on is False
+
+
+def test_hob_program_sensors_use_the_zone_letter():
+    shared = _shared(HOB)
+    state = ProgramInfo(shared, shared.zone_coord, zone="2", kind="program_state")
+    assert state.translation_key == "program_state_hob"
+    assert state.translation_placeholders == {"zone": "B"}
 
 
 @pytest.mark.asyncio

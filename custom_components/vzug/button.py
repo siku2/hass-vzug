@@ -47,10 +47,12 @@ async def async_setup_entry(
         if shared.meta.machine_type != "GK":  # never switch on a hob remotely
             entities.append(StartProgram(shared))
     if shared.zone_coord is not None:
-        for zone in shared.zone_coord.data.zones:
-            if zones.is_program_zone(zone):
+        for zone, kind in shared.zone_kinds.items():
+            if kind.runs_programs:
                 entities.append(StopZone(shared, zone=zone))
-            if zones.is_warming_drawer(zone) and shared.client.hh_supports((1, 5, 0)):
+            if kind is zones.ZoneKind.WARMING_DRAWER and shared.client.hh_supports(
+                (1, 5, 0)
+            ):
                 entities.append(StartWarmingDrawer(shared, zone=zone))
 
     async_add_entities(entities)
@@ -76,7 +78,7 @@ class StopZone(ZoneEntity, ButtonEntity):
 
     def __init__(self, shared: Shared, *, zone: str) -> None:
         super().__init__(shared, zone=zone, key="stop")
-        if zones.is_warming_drawer(zone):
+        if self.zone_kind is zones.ZoneKind.WARMING_DRAWER:
             self._attr_translation_key = "stop_warming_drawer"
         else:
             self._attr_translation_key = "stop_program"

@@ -1,37 +1,44 @@
 """Zones and programs, as appliances report them through 'getProgram'.
 
-Refrigerators answer 'getProgram' with one entry per zone, dishwashers with the
-selected or running program (or just {"status":"idle"}).
+A zone is a part of an appliance with its own program and state, ex. a fridge
+compartment, an oven's cooking chamber, a hob plate or the kitchen timer.
+Appliances with zones answer 'getProgram' with one entry per zone. The others
+(dishwashers, washers) answer with the selected or running program, or just
+{"status":"idle"}.
 
 Everything here is plain data in, plain data out, so it can be tested without
-Home Assistant. The coordinator in 'shared.py' fills a 'ZoneState', the entities
+Home Assistant. The coordinator in 'coordinator.py' fills a 'ZoneState', the entities
 only read from it and write through 'api.VZugApi.set_zone_value' /
 'api.VZugApi.set_cmd_value'.
 """
 
 import dataclasses
+import enum
 import json
 import pathlib
 import re
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from homeassistant.util import dt as dt_util
 
 # functions that run for a while and then switch themselves off. The value is the
 # duration in seconds, "0" stops them early.
-BOOST_KEYS: tuple[str, ...] = ("superCool", "superFreeze")
+type TimedKey = Literal["superCool", "superFreeze", "partyCooling"]
+BOOST_KEYS: tuple[TimedKey, ...] = ("superCool", "superFreeze")
 # PartyCooling covers the whole appliance: setting it on one zone sets every zone.
-PARTY_KEY = "partyCooling"
+PARTY_KEY: Final = "partyCooling"
 TEMP_KEY = "temp"
 DOOR_KEY = "doorClosed"
 # the kitchen timer is a zone of its own ('countdown1'), its value is 'duration'
 TIMER_KEY = "duration"
 
 # 'cmd' settings outside the category tree, read with 'getcmd<name>'
-SWITCH_MODES: tuple[str, ...] = ("HolidayMode", "SilentPlusMode", "MonoFridgeMode")
-SENSOR_MODES: tuple[str, ...] = ("SabbatMode",)
+type SwitchMode = Literal["HolidayMode", "SilentPlusMode", "MonoFridgeMode"]
+SWITCH_MODES: tuple[SwitchMode, ...] = get_args(SwitchMode.__value__)
+type SensorMode = Literal["SabbatMode"]
+SENSOR_MODES: tuple[SensorMode, ...] = get_args(SensorMode.__value__)
 UNIT_MODE = "TemperatureUnit"
 # wine cabinets: interior light, '0' (off) to '5'
 ILLUMINATION_MODE = "Illumination"
@@ -42,7 +49,7 @@ ALL_MODES: tuple[str, ...] = (
     ILLUMINATION_MODE,
 )
 
-Zone = Mapping[str, Any]
+type Zone = Mapping[str, Any]
 
 # program id -> {"key": translation key, "description": {"en": ..., ...}}, from the
 # V-ZUG app's program names. Loaded on import, which Home Assistant runs in an
@@ -50,6 +57,51 @@ Zone = Mapping[str, Any]
 PROGRAMS: dict[str, dict[str, Any]] = json.loads(
     pathlib.Path(__file__).with_name("programs.json").read_text(encoding="utf-8")
 )
+
+
+class ZoneKind(enum.Enum):
+    FRIDGE = enum.auto()
+    FREEZER = enum.auto()
+    OVEN = enum.auto()
+    WARMING_DRAWER = enum.auto()
+    HOB = enum.auto()
+    TIMER = enum.auto()
+    OTHER = enum.auto()
+
+    @property
+    def is_cooling(self) -> bool:
+        return self in (ZoneKind.FRIDGE, ZoneKind.FREEZER)
+
+    @property
+    def runs_programs(self) -> bool:
+        """A program with a state and an end. A fridge is always 'active' and
+        never ends, the timer has its own entities."""
+        return not self.is_cooling and self is not ZoneKind.TIMER
+
+
+_KINDS_BY_NAME = {
+    "fridge": ZoneKind.FRIDGE,
+    "freezer": ZoneKind.FREEZER,
+    "cookingChamber": ZoneKind.OVEN,
+    "warmingDrawer": ZoneKind.WARMING_DRAWER,
+    "countdown": ZoneKind.TIMER,
+}
+_OVEN_KEYS = ("doorStatus", "preheatStatus", "probeInserted")
+
+
+def zone_kind(name: str, zone: Zone) -> ZoneKind:
+    """'fridge1' -> FRIDGE. Hob zones are numbered '1', '2', ..."""
+    if name.isdigit():
+        return ZoneKind.HOB
+    if kind := _KINDS_BY_NAME.get(name.rstrip("0123456789")):
+        return kind
+    if any(key in zone for key in _OVEN_KEYS):
+        return ZoneKind.OVEN
+    return ZoneKind.OTHER
+
+
+def zone_kinds(zones: Mapping[str, Zone]) -> dict[str, ZoneKind]:
+    return {name: zone_kind(name, zone) for name, zone in zones.items()}
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -80,41 +132,8 @@ def zones_with(zones: Mapping[str, Zone], key: str) -> list[str]:
     return [name for name, zone in zones.items() if isinstance(zone.get(key), Mapping)]
 
 
-def is_timer_zone(name: str) -> bool:
-    return name.startswith("countdown")
-
-
-COOLING_ZONES = ("fridge", "freezer")
 WARMING_DRAWER_PROGRAM = 103
 TIMER_PROGRAM = 9000
-
-
-def is_cooling_zone(name: str) -> bool:
-    return name.rstrip("0123456789") in COOLING_ZONES
-
-
-def is_program_zone(name: str) -> bool:
-    """Zones running programs with a state and an end (ovens, drawers, hobs).
-
-    A fridge zone is always 'active' and never ends, the timer has its own entities.
-    """
-    return not is_timer_zone(name) and not is_cooling_zone(name)
-
-
-def is_oven_zone(name: str, zone: Zone) -> bool:
-    """The cooking chamber of an oven or steamer, ex. 'cookingChamber1'."""
-    return name.startswith("cookingChamber") or any(
-        key in zone for key in ("doorStatus", "preheatStatus", "probeInserted")
-    )
-
-
-def is_warming_drawer(name: str) -> bool:
-    return name.startswith("warmingDrawer")
-
-
-def is_hob_zone(name: str) -> bool:
-    """Hob cooking zones are numbered '1', '2', ... (shown as A, B, ...)."""
-    return name.isdigit()
 
 
 def hob_zone_letter(name: str) -> str:
@@ -129,7 +148,19 @@ def pan_detected(zone: Zone | None) -> bool | None:
 
 
 # options and readings of the selected program, by appliance type
-PROGRAM_FLAGS = {
+type ProgramFlagKey = Literal[
+    "energySaving",
+    "partialload",
+    "optiStart",
+    "steamfinish",
+    "rinsePlus",
+    "dryPlus",
+    "addWash",
+]
+type ProgramValueKey = Literal[
+    "fillLevelA", "fillLevelB", "optidosLevelA", "optidosLevelB"
+]
+PROGRAM_FLAGS: dict[str, tuple[ProgramFlagKey, ...]] = {
     "GS": (
         "energySaving",
         "partialload",
@@ -140,7 +171,7 @@ PROGRAM_FLAGS = {
     ),
     "WA": ("addWash",),
 }
-PROGRAM_VALUES = {
+PROGRAM_VALUES: dict[str, tuple[ProgramValueKey, ...]] = {
     "WA": ("fillLevelA", "fillLevelB", "optidosLevelA", "optidosLevelB"),
 }
 

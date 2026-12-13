@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, ClassVar
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
@@ -7,7 +7,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import zones
 from .coordinator import Shared, VZugConfigEntry
 from .entity import UserConfigEntity, ZoneEntity, user_config_entities, vzug_action
-from .helpers import snake
+from .translation import TranslationKey
 
 PARALLEL_UPDATES = 1
 
@@ -89,9 +89,15 @@ class TimedFunction(ZoneEntity, SwitchEntity):
     switches it off by itself when that is over.
     """
 
-    def __init__(self, shared: Shared, *, zone: str, key: str) -> None:
+    KEYS: ClassVar[dict[zones.TimedKey, TranslationKey]] = {
+        "superCool": "super_cool",
+        "superFreeze": "super_freeze",
+        "partyCooling": "party_cooling",
+    }
+
+    def __init__(self, shared: Shared, *, zone: str, key: zones.TimedKey) -> None:
         super().__init__(shared, zone=zone, key=key)
-        self._attr_translation_key = snake(key)
+        self._attr_translation_key = self.KEYS[key]
 
     @property
     def is_on(self) -> bool:
@@ -116,9 +122,15 @@ class TimedFunction(ZoneEntity, SwitchEntity):
 class Mode(ZoneEntity, SwitchEntity):
     """An on/off 'cmd' setting of the whole appliance (Holiday, SilentPlus)."""
 
-    def __init__(self, shared: Shared, *, mode: str) -> None:
+    KEYS: ClassVar[dict[zones.SwitchMode, TranslationKey]] = {
+        "HolidayMode": "holiday_mode",
+        "SilentPlusMode": "silent_plus_mode",
+        "MonoFridgeMode": "mono_fridge_mode",
+    }
+
+    def __init__(self, shared: Shared, *, mode: zones.SwitchMode) -> None:
         super().__init__(shared, zone="", key=mode)
-        self._attr_translation_key = snake(mode)
+        self._attr_translation_key = self.KEYS[mode]
 
     @property
     def is_on(self) -> bool | None:

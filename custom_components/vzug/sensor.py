@@ -1,8 +1,9 @@
+import dataclasses
 import re
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Literal, cast
+from typing import Any, ClassVar, Literal, cast, get_args
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -24,74 +25,101 @@ from .coordinator import (
     VZugConfigEntry,
 )
 from .entity import UserConfigEntity, VZugEntity, ZoneEntity, user_config_entities
-from .helpers import snake, strip_icons, zone_translation
+from .helpers import strip_icons
+from .translation import TranslationKey
 
 # https://developers.home-assistant.io/docs/core/entity/sensor/
 
-_ECO_SENSORS: list[SensorEntityDescription] = [
-    SensorEntityDescription(
-        key="water.total",
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class EcoDescription(SensorEntityDescription):
+    """A value from 'getEcoInfo'. 'key' is part of the unique ID."""
+
+    translation_key: TranslationKey
+    category: Literal["water", "energy"]
+    field: Literal["total", "program", "average", "lastMonth", "lastYear"]
+
+
+_ECO_SENSORS: list[EcoDescription] = [
+    EcoDescription(
+        key="water_total",
+        category="water",
+        field="total",
         device_class=SensorDeviceClass.WATER,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="L",
         state_class=SensorStateClass.TOTAL,
         translation_key="water_total",
     ),
-    SensorEntityDescription(
-        key="water.program",
+    EcoDescription(
+        key="water_program",
+        category="water",
+        field="program",
         device_class=SensorDeviceClass.WATER,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="L",
         state_class=SensorStateClass.TOTAL,
         translation_key="water_program",
     ),
-    SensorEntityDescription(
-        key="energy.total",
+    EcoDescription(
+        key="energy_total",
+        category="energy",
+        field="total",
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="kWh",
         state_class=SensorStateClass.TOTAL,
         translation_key="energy_total",
     ),
-    SensorEntityDescription(
-        key="energy.program",
+    EcoDescription(
+        key="energy_program",
+        category="energy",
+        field="program",
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="kWh",
         state_class=SensorStateClass.TOTAL,
         translation_key="energy_program",
     ),
-    SensorEntityDescription(
-        key="energy.lastMonth",
+    EcoDescription(
+        key="energy_last_month",
+        category="energy",
+        field="lastMonth",
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="kWh",
         state_class=SensorStateClass.TOTAL,
         translation_key="energy_last_month",
     ),
-    SensorEntityDescription(
-        key="energy.lastYear",
+    EcoDescription(
+        key="energy_last_year",
+        category="energy",
+        field="lastYear",
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="kWh",
         state_class=SensorStateClass.TOTAL,
         translation_key="energy_last_year",
     ),
-    SensorEntityDescription(
+    EcoDescription(
         # This is tricky, because it is not really a measurement, but calculated by the device.
         # But HomeAssistant does not like that combination. It prevents SensorDeviceClass.WATER with SensorStateClass.MEASUREMENT
         # Therefore we do not set the device class here.
-        key="water.average",
+        key="water_average",
+        category="water",
+        field="average",
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="L",
         state_class=SensorStateClass.MEASUREMENT,
         translation_key="water_average",
     ),
-    SensorEntityDescription(
+    EcoDescription(
         # This is tricky, because it is not really a measurement, but calculated by the device.
         # But HomeAssistant does not like that combination. It prevents SensorDeviceClass.ENERGY with SensorStateClass.MEASUREMENT
         # Therefore we do not set the device class here.
-        key="energy.average",
+        key="energy_average",
+        category="energy",
+        field="average",
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="kWh",
         state_class=SensorStateClass.MEASUREMENT,
@@ -138,14 +166,12 @@ async def async_setup_entry(
 
     eco_info = shared.state_coord.data.eco_info
     for desc in _ECO_SENSORS:
-        category, _, field = desc.key.partition(".")
-        if category not in eco_info:
+        metric = eco_info.get(desc.category)
+        if metric is None:
             continue
-        if field in ("lastMonth", "lastYear") and field not in cast(
-            dict[str, Any], eco_info
-        ).get(category, {}):
+        if desc.field in ("lastMonth", "lastYear") and desc.field not in metric:
             continue
-        entities.append(Eco(shared, desc, category=category, field=field))
+        entities.append(Eco(shared, desc))
     for index in range(len(api.door_openings(eco_info))):
         entities.extend(
             cls(shared, index=index, period=period)
@@ -181,16 +207,16 @@ def _zone_entities(shared: Shared) -> list[SensorEntity]:
     )
     # zones running programs (ovens, warming drawers, hobs); a fridge zone is
     # always 'active' and has no end
-    for zone, zone_data in data.zones.items():
-        if not zones.is_program_zone(zone):
+    for zone, zone_kind in shared.zone_kinds.items():
+        if not zone_kind.runs_programs:
             continue
         entities.extend(
             ProgramInfo(shared, shared.zone_coord, zone=zone, kind=kind)
             for kind in ProgramInfo.KINDS
         )
-        if zones.is_hob_zone(zone):
+        if zone_kind is zones.ZoneKind.HOB:
             entities.append(HobLevel(shared, zone=zone))
-        if zones.is_oven_zone(zone, zone_data):
+        if zone_kind is zones.ZoneKind.OVEN:
             entities.extend(
                 OvenValue(shared, zone=zone, key=key, field=field)
                 for key, field in OvenValue.VALUES
@@ -216,8 +242,7 @@ class HobLevel(ZoneEntity, SensorEntity):
 class OvenValue(ZoneEntity, SensorEntity):
     """A reading of the cooking chamber. Values only show while a program runs."""
 
-    # (key, field) -> translation key
-    VALUES = {
+    VALUES: ClassVar[dict[tuple[str, str], TranslationKey]] = {
         ("temp", "act"): "cavity_temperature",
         ("temp", "set"): "cavity_target_temperature",
         ("probetemp", "act"): "probe_temperature",
@@ -241,16 +266,38 @@ class OvenValue(ZoneEntity, SensorEntity):
         return _state(zones.value_field(self.zone_data, self.vzug_key, self.vzug_field))
 
 
+type ProgramInfoKind = Literal[
+    "program_state", "program_end_time", "program_start_time"
+]
+
+
 class ProgramInfo(VZugEntity[Any], SensorEntity):
     """State, end or start of the program in one zone, from 'getProgram'.
 
     For dishwashers and washers (no zones) this reads the program coordinator.
     """
 
-    KINDS = ("program_state", "program_end_time", "program_start_time")
+    KINDS: ClassVar[tuple[ProgramInfoKind, ...]] = get_args(ProgramInfoKind.__value__)
+    ZONE_KEYS: ClassVar[dict[ProgramInfoKind, dict[zones.ZoneKind, TranslationKey]]] = {
+        "program_state": {
+            zones.ZoneKind.OVEN: "program_state_oven",
+            zones.ZoneKind.WARMING_DRAWER: "program_state_warming_drawer",
+            zones.ZoneKind.HOB: "program_state_hob",
+        },
+        "program_end_time": {
+            zones.ZoneKind.OVEN: "program_end_time_oven",
+            zones.ZoneKind.WARMING_DRAWER: "program_end_time_warming_drawer",
+            zones.ZoneKind.HOB: "program_end_time_hob",
+        },
+        "program_start_time": {
+            zones.ZoneKind.OVEN: "program_start_time_oven",
+            zones.ZoneKind.WARMING_DRAWER: "program_start_time_warming_drawer",
+            zones.ZoneKind.HOB: "program_start_time_hob",
+        },
+    }
 
     def __init__(
-        self, shared: Shared, coordinator: Any, *, zone: str, kind: str
+        self, shared: Shared, coordinator: Any, *, zone: str, kind: ProgramInfoKind
     ) -> None:
         super().__init__(
             shared, coordinator, unique_id_suffix=f"program-{zone or 'main'}-{kind}"
@@ -258,9 +305,9 @@ class ProgramInfo(VZugEntity[Any], SensorEntity):
         self.vzug_zone = zone
         self.vzug_kind = kind
         if zone:
-            self._attr_translation_key, name = zone_translation(kind, zone)
-            if name:
-                self._attr_name = name
+            self._name_after_zone(
+                self.ZONE_KEYS[kind], zone, kind.replace("_", " ").capitalize()
+            )
         else:
             self._attr_translation_key = kind
         if kind == "program_state":
@@ -304,10 +351,16 @@ class TimeLeft(ZoneEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
 
-    def __init__(self, shared: Shared, *, zone: str, key: str) -> None:
+    KEYS: ClassVar[dict[zones.TimedKey, TranslationKey]] = {
+        "superCool": "time_left_super_cool",
+        "superFreeze": "time_left_super_freeze",
+        "partyCooling": "time_left_party_cooling",
+    }
+
+    def __init__(self, shared: Shared, *, zone: str, key: zones.TimedKey) -> None:
         super().__init__(shared, zone=zone, key=key)
         self._attr_unique_id = f"{shared.unique_id_prefix}-zone-{zone}-{key}-left"
-        self._attr_translation_key = f"time_left_{snake(key)}"
+        self._attr_translation_key = self.KEYS[key]
 
     @property
     def native_value(self) -> int:
@@ -322,9 +375,13 @@ class ModeSensor(ZoneEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["on", "off"]
 
-    def __init__(self, shared: Shared, *, mode: str) -> None:
+    KEYS: ClassVar[dict[zones.SensorMode, TranslationKey]] = {
+        "SabbatMode": "sabbath_mode",
+    }
+
+    def __init__(self, shared: Shared, *, mode: zones.SensorMode) -> None:
         super().__init__(shared, zone="", key=mode)
-        self._attr_translation_key = snake(mode)
+        self._attr_translation_key = self.KEYS[mode]
 
     @property
     def native_value(self) -> str | None:
@@ -333,16 +390,15 @@ class ModeSensor(ZoneEntity, SensorEntity):
 
 
 class StateBase(SensorEntity, VZugEntity[StateCoordinator]):
-    def __init__(self, shared: Shared) -> None:
-        super().__init__(
-            shared,
-            shared.state_coord,
-            unique_id_suffix=f"sensor-{self.translation_key}",
-        )
+    def __init__(self, shared: Shared, *, unique_id_suffix: str) -> None:
+        super().__init__(shared, shared.state_coord, unique_id_suffix=unique_id_suffix)
 
 
 class Program(StateBase):
     _attr_translation_key = "program"
+
+    def __init__(self, shared: Shared) -> None:
+        super().__init__(shared, unique_id_suffix="sensor-program")
 
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
@@ -355,10 +411,16 @@ class Program(StateBase):
 
 
 class ProgramEndRaw(StateBase):
-    _attr_translation_key = "program_end_raw"
+    # annotated, or mypy narrows it to this literal and 'ProgramEnd' can't override it
+    _attr_translation_key: TranslationKey | None = "program_end_raw"
     _attr_entity_category: EntityCategory | None = EntityCategory.DIAGNOSTIC
     # 'Program end' shows the same as a timestamp
     _attr_entity_registry_enabled_default = False
+
+    def __init__(
+        self, shared: Shared, *, unique_id_suffix: str = "sensor-program_end_raw"
+    ) -> None:
+        super().__init__(shared, unique_id_suffix=unique_id_suffix)
 
     @property
     def vzug_program_end(self) -> api.DeviceStatusProgramEnd:
@@ -386,7 +448,7 @@ class ProgramEnd(ProgramEndRaw):
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
     def __init__(self, shared: Shared) -> None:
-        super().__init__(shared)
+        super().__init__(shared, unique_id_suffix="sensor-program_end")
         self.__end_at: datetime | None = None
 
     @property
@@ -434,6 +496,9 @@ class ProgramEnd(ProgramEndRaw):
 class Status(StateBase):
     _attr_translation_key = "status"
 
+    def __init__(self, shared: Shared) -> None:
+        super().__init__(shared, unique_id_suffix="sensor-status")
+
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
         # 'or None' so we don't display empty strings
@@ -441,32 +506,23 @@ class Status(StateBase):
 
 
 class Eco(StateBase):
-    def __init__(
-        self,
-        shared: Shared,
-        desc: SensorEntityDescription,
-        *,
-        category: str,
-        field: str,
-    ) -> None:
-        # needs to be set before StateBase.__init__ so it can access 'translation_key'
-        self.entity_description = desc
+    entity_description: EcoDescription
 
-        super().__init__(shared)
-        self.vzug_category = category
-        self.vzug_field = field
+    def __init__(self, shared: Shared, desc: EcoDescription) -> None:
+        super().__init__(shared, unique_id_suffix=f"sensor-{desc.key}")
+        self.entity_description = desc
 
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
-        try:
-            eco_info = cast(dict[str, Any], self.coordinator.data.eco_info)
-            return _state(eco_info[self.vzug_category][self.vzug_field])
-        except LookupError:
-            return None
+        metric = self.coordinator.data.eco_info.get(self.entity_description.category)
+        return _state((metric or {}).get(self.entity_description.field))
 
 
 class LastNotification(StateBase):
     _attr_translation_key = "last_notification"
+
+    def __init__(self, shared: Shared) -> None:
+        super().__init__(shared, unique_id_suffix="sensor-last_notification")
 
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
@@ -499,6 +555,9 @@ class ZhMode(StateBase):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["off", "display", "operate"]
+
+    def __init__(self, shared: Shared) -> None:
+        super().__init__(shared, unique_id_suffix="sensor-zh_mode")
 
     @property
     def native_value(self) -> str | None:
@@ -540,7 +599,11 @@ class DoorOpenings(StateBase):
         "thirtyDayAverage",
     )
     _vzug_unique_id = "door-openings"
-    _vzug_translation_key = "door_openings"
+    KEYS: ClassVar[dict[api.DoorOpeningPeriod, TranslationKey]] = {
+        "today": "door_openings_today",
+        "sevenDayAverage": "door_openings_seven_day_average",
+        "thirtyDayAverage": "door_openings_thirty_day_average",
+    }
     _vzug_field: Literal["amount", "duration"] = "amount"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -548,13 +611,12 @@ class DoorOpenings(StateBase):
     def __init__(
         self, shared: Shared, *, index: int, period: api.DoorOpeningPeriod
     ) -> None:
-        self._attr_translation_key = f"{self._vzug_translation_key}_{snake(period)}"
-        super().__init__(shared)
+        super().__init__(
+            shared, unique_id_suffix=f"sensor-{self._vzug_unique_id}-{index}-{period}"
+        )
+        self._attr_translation_key = self.KEYS[period]
         self.vzug_index = index
         self.vzug_period = period
-        self._attr_unique_id = (
-            f"{shared.unique_id_prefix}-sensor-{self._vzug_unique_id}-{index}-{period}"
-        )
         self._attr_translation_placeholders = {"door": str(index + 1)}
         # today's value is the interesting one, the averages are for statistics
         self._attr_entity_registry_enabled_default = period == "today"
@@ -576,7 +638,11 @@ class DoorOpenDuration(DoorOpenings):
     """How long a refrigerator door was open, from 'getEcoInfo'."""
 
     _vzug_unique_id = "door-open-duration"
-    _vzug_translation_key = "door_open_duration"
+    KEYS: ClassVar[dict[api.DoorOpeningPeriod, TranslationKey]] = {
+        "today": "door_open_duration_today",
+        "sevenDayAverage": "door_open_duration_seven_day_average",
+        "thirtyDayAverage": "door_open_duration_thirty_day_average",
+    }
     _vzug_field = "duration"
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.SECONDS
@@ -589,13 +655,20 @@ class ProgramValue(VZugEntity[ProgramCoordinator], SensorEntity):
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, shared: Shared, *, key: str) -> None:
+    KEYS: ClassVar[dict[zones.ProgramValueKey, TranslationKey]] = {
+        "fillLevelA": "fill_level_a",
+        "fillLevelB": "fill_level_b",
+        "optidosLevelA": "optidos_level_a",
+        "optidosLevelB": "optidos_level_b",
+    }
+
+    def __init__(self, shared: Shared, *, key: zones.ProgramValueKey) -> None:
         assert shared.program_coord is not None
         super().__init__(
             shared, shared.program_coord, unique_id_suffix=f"program-value-{key}"
         )
         self.vzug_key = key
-        self._attr_translation_key = snake(key)
+        self._attr_translation_key = self.KEYS[key]
 
     @property
     def native_value(self) -> StateType:

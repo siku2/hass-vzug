@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -9,7 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import zones
 from .coordinator import ProgramCoordinator, Shared, StateCoordinator, VZugConfigEntry
 from .entity import VZugEntity, ZoneEntity
-from .helpers import snake, zone_translation
+from .translation import TranslationKey
 
 PARALLEL_UPDATES = 0
 
@@ -30,14 +32,15 @@ async def async_setup_entry(
             for name, zone in zone_map.items()
             if isinstance(zone.get(zones.DOOR_KEY), bool)
         )
-        for name, zone in zone_map.items():
-            if zones.is_oven_zone(name, zone):
-                entities.append(OvenDoor(shared, zone=name))
-                entities.append(ProbeInserted(shared, zone=name))
-            if zones.is_timer_zone(name):
-                entities.append(TimerRinging(shared, zone=name))
-            if zones.is_hob_zone(name):
-                entities.append(PanDetected(shared, zone=name))
+        for name, kind in shared.zone_kinds.items():
+            match kind:
+                case zones.ZoneKind.OVEN:
+                    entities.append(OvenDoor(shared, zone=name))
+                    entities.append(ProbeInserted(shared, zone=name))
+                case zones.ZoneKind.TIMER:
+                    entities.append(TimerRinging(shared, zone=name))
+                case zones.ZoneKind.HOB:
+                    entities.append(PanDetected(shared, zone=name))
     if shared.program_coord is not None:
         entities.extend(
             ProgramFlag(shared, key=key)
@@ -112,11 +115,14 @@ class Errors(VZugEntity[StateCoordinator], BinarySensorEntity):
 class Door(ZoneEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.DOOR
 
+    ZONE_KEYS: ClassVar[dict[zones.ZoneKind, TranslationKey]] = {
+        zones.ZoneKind.FRIDGE: "door_fridge",
+        zones.ZoneKind.FREEZER: "door_freezer",
+    }
+
     def __init__(self, shared: Shared, *, zone: str) -> None:
         super().__init__(shared, zone=zone, key=zones.DOOR_KEY)
-        self._attr_translation_key, name = zone_translation("door", zone)
-        if name:
-            self._attr_name = name
+        self._name_after_zone(self.ZONE_KEYS, zone, "Door")
 
     @property
     def is_on(self) -> bool | None:
@@ -151,13 +157,23 @@ class ProgramFlag(VZugEntity[ProgramCoordinator], BinarySensorEntity):
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, shared: Shared, *, key: str) -> None:
+    KEYS: ClassVar[dict[zones.ProgramFlagKey, TranslationKey]] = {
+        "energySaving": "energy_saving",
+        "partialload": "partial_load",
+        "optiStart": "opti_start",
+        "steamfinish": "steam_finish",
+        "rinsePlus": "rinse_plus",
+        "dryPlus": "dry_plus",
+        "addWash": "add_wash",
+    }
+
+    def __init__(self, shared: Shared, *, key: zones.ProgramFlagKey) -> None:
         assert shared.program_coord is not None
         super().__init__(
             shared, shared.program_coord, unique_id_suffix=f"program-flag-{key}"
         )
         self.vzug_key = key
-        self._attr_translation_key = snake(key)
+        self._attr_translation_key = self.KEYS[key]
 
     @property
     def is_on(self) -> bool | None:

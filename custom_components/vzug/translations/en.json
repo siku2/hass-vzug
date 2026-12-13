@@ -171,11 +171,62 @@
                     "locked": "Locked"
                 }
             },
+            "program_state_hob": {
+                "name": "Zone {zone} program state",
+                "state": {
+                    "active": "Running",
+                    "paused": "Paused",
+                    "timed": "Delayed start",
+                    "selected": "Selected",
+                    "idle": "Idle",
+                    "locked": "Locked"
+                }
+            },
             "program_end_time": {
                 "name": "Program end time"
             },
+            "program_end_time_hob": {
+                "name": "Zone {zone} program end time"
+            },
             "program_start_time": {
                 "name": "Program start time"
+            },
+            "program_start_time_hob": {
+                "name": "Zone {zone} program start time"
+            },
+            "program_state_oven": {
+                "name": "Program state oven",
+                "state": {
+                    "active": "Running",
+                    "paused": "Paused",
+                    "timed": "Delayed start",
+                    "selected": "Selected",
+                    "idle": "Idle",
+                    "locked": "Locked"
+                }
+            },
+            "program_end_time_oven": {
+                "name": "Program end time oven"
+            },
+            "program_start_time_oven": {
+                "name": "Program start time oven"
+            },
+            "program_state_warming_drawer": {
+                "name": "Program state warming drawer",
+                "state": {
+                    "active": "Running",
+                    "paused": "Paused",
+                    "timed": "Delayed start",
+                    "selected": "Selected",
+                    "idle": "Idle",
+                    "locked": "Locked"
+                }
+            },
+            "program_end_time_warming_drawer": {
+                "name": "Program end time warming drawer"
+            },
+            "program_start_time_warming_drawer": {
+                "name": "Program start time warming drawer"
             },
             "zh_mode": {
                 "name": "V-ZUG-Home mode",
@@ -215,34 +266,34 @@
             "door_openings_today": {
                 "name": "Door {door} openings today"
             },
-            "door_openings_sevendayaverage": {
+            "door_openings_seven_day_average": {
                 "name": "Door {door} openings, 7-day average"
             },
-            "door_openings_thirtydayaverage": {
+            "door_openings_thirty_day_average": {
                 "name": "Door {door} openings, 30-day average"
             },
             "door_open_duration_today": {
                 "name": "Door {door} open time today"
             },
-            "door_open_duration_sevendayaverage": {
+            "door_open_duration_seven_day_average": {
                 "name": "Door {door} open time, 7-day average"
             },
-            "door_open_duration_thirtydayaverage": {
+            "door_open_duration_thirty_day_average": {
                 "name": "Door {door} open time, 30-day average"
             },
             "hob_level": {
                 "name": "Zone {zone} power level"
             },
-            "filllevela": {
+            "fill_level_a": {
                 "name": "OptiDos tray A level"
             },
-            "filllevelb": {
+            "fill_level_b": {
                 "name": "OptiDos tray B level"
             },
-            "optidoslevela": {
+            "optidos_level_a": {
                 "name": "OptiDos tray A level"
             },
-            "optidoslevelb": {
+            "optidos_level_b": {
                 "name": "OptiDos tray B level"
             }
         },
@@ -273,25 +324,25 @@
             "pan_detected": {
                 "name": "Zone {zone} pan detected"
             },
-            "energysaving": {
+            "energy_saving": {
                 "name": "EnergySaving"
             },
-            "partialload": {
+            "partial_load": {
                 "name": "Partial load"
             },
-            "optistart": {
+            "opti_start": {
                 "name": "OptiStart"
             },
-            "steamfinish": {
+            "steam_finish": {
                 "name": "SteamFinish"
             },
-            "rinseplus": {
+            "rinse_plus": {
                 "name": "RinsePlus"
             },
-            "dryplus": {
+            "dry_plus": {
                 "name": "DryPlus"
             },
-            "addwash": {
+            "add_wash": {
                 "name": "Adding laundry possible"
             }
         },

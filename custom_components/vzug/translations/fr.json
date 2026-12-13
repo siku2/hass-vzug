@@ -171,11 +171,62 @@
                     "locked": "Verrouillé"
                 }
             },
+            "program_state_hob": {
+                "name": "Zone {zone} état du programme",
+                "state": {
+                    "active": "En cours",
+                    "paused": "Interrompu",
+                    "timed": "Départ différé",
+                    "selected": "Sélectionné",
+                    "idle": "Prêt",
+                    "locked": "Verrouillé"
+                }
+            },
             "program_end_time": {
                 "name": "Fin du programme"
             },
+            "program_end_time_hob": {
+                "name": "Zone {zone} fin du programme"
+            },
             "program_start_time": {
                 "name": "Début du programme"
+            },
+            "program_start_time_hob": {
+                "name": "Zone {zone} début du programme"
+            },
+            "program_state_oven": {
+                "name": "État du programme (enceinte)",
+                "state": {
+                    "active": "En cours",
+                    "paused": "Interrompu",
+                    "timed": "Départ différé",
+                    "selected": "Sélectionné",
+                    "idle": "Prêt",
+                    "locked": "Verrouillé"
+                }
+            },
+            "program_end_time_oven": {
+                "name": "Fin du programme (enceinte)"
+            },
+            "program_start_time_oven": {
+                "name": "Début du programme (enceinte)"
+            },
+            "program_state_warming_drawer": {
+                "name": "État du programme (tiroir chauffant)",
+                "state": {
+                    "active": "En cours",
+                    "paused": "Interrompu",
+                    "timed": "Départ différé",
+                    "selected": "Sélectionné",
+                    "idle": "Prêt",
+                    "locked": "Verrouillé"
+                }
+            },
+            "program_end_time_warming_drawer": {
+                "name": "Fin du programme (tiroir chauffant)"
+            },
+            "program_start_time_warming_drawer": {
+                "name": "Début du programme (tiroir chauffant)"
             },
             "zh_mode": {
                 "name": "Mode V-ZUG-Home",
@@ -215,34 +266,34 @@
             "door_openings_today": {
                 "name": "Ouvertures de la porte {door} aujourd'hui"
             },
-            "door_openings_sevendayaverage": {
+            "door_openings_seven_day_average": {
                 "name": "Ouvertures de la porte {door}, moyenne 7 jours"
             },
-            "door_openings_thirtydayaverage": {
+            "door_openings_thirty_day_average": {
                 "name": "Ouvertures de la porte {door}, moyenne 30 jours"
             },
             "door_open_duration_today": {
                 "name": "Durée d'ouverture de la porte {door} aujourd'hui"
             },
-            "door_open_duration_sevendayaverage": {
+            "door_open_duration_seven_day_average": {
                 "name": "Durée d'ouverture de la porte {door}, moyenne 7 jours"
             },
-            "door_open_duration_thirtydayaverage": {
+            "door_open_duration_thirty_day_average": {
                 "name": "Durée d'ouverture de la porte {door}, moyenne 30 jours"
             },
             "hob_level": {
                 "name": "Zone {zone} niveau de puissance"
             },
-            "filllevela": {
+            "fill_level_a": {
                 "name": "Niveau OptiDos réservoir A"
             },
-            "filllevelb": {
+            "fill_level_b": {
                 "name": "Niveau OptiDos réservoir B"
             },
-            "optidoslevela": {
+            "optidos_level_a": {
                 "name": "Niveau OptiDos réservoir A"
             },
-            "optidoslevelb": {
+            "optidos_level_b": {
                 "name": "Niveau OptiDos réservoir B"
             }
         },
@@ -273,25 +324,25 @@
             "pan_detected": {
                 "name": "Zone {zone} casserole détectée"
             },
-            "energysaving": {
+            "energy_saving": {
                 "name": "EnergySaving"
             },
-            "partialload": {
+            "partial_load": {
                 "name": "Charge partielle"
             },
-            "optistart": {
+            "opti_start": {
                 "name": "OptiStart"
             },
-            "steamfinish": {
+            "steam_finish": {
                 "name": "SteamFinish"
             },
-            "rinseplus": {
+            "rinse_plus": {
                 "name": "RinsePlus"
             },
-            "dryplus": {
+            "dry_plus": {
                 "name": "DryPlus"
             },
-            "addwash": {
+            "add_wash": {
                 "name": "Ajout de linge possible"
             }
         },

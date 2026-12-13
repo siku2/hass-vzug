@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from homeassistant.components.number import (
     NumberDeviceClass,
     NumberEntity,
@@ -19,7 +21,7 @@ from .entity import (
     user_config_entities,
     vzug_action,
 )
-from .helpers import snake, zone_translation
+from .translation import TranslationKey
 
 # what the V-ZUG app offers first when a timed function is switched on
 DEFAULT_BOOST_HOURS = 12.0
@@ -184,12 +186,13 @@ def _migrate_boost_durations(hass: HomeAssistant, shared: Shared) -> None:
 def _zone_entities(shared: Shared) -> list[NumberEntity]:
     if shared.zone_coord is None:
         return []
-    zone_map = shared.zone_coord.data.zones
+    data = shared.zone_coord.data
+    zone_map = data.zones
     entities: list[NumberEntity] = [
         ZoneTemperature(shared, zone=zone)
         for zone in zones.zones_with(zone_map, zones.TEMP_KEY)
         # an oven's temperature belongs to its program
-        if not zones.is_oven_zone(zone, zone_map[zone])
+        if shared.zone_kinds[zone] is not zones.ZoneKind.OVEN
     ]
     for key in zones.BOOST_KEYS:
         entities.extend(
@@ -201,14 +204,15 @@ def _zone_entities(shared: Shared) -> list[NumberEntity]:
     entities.extend(
         Timer(shared, zone=zone)
         for zone in zones.zones_with(zone_map, zones.TIMER_KEY)
-        if zones.is_timer_zone(zone)
+        if shared.zone_kinds[zone] is zones.ZoneKind.TIMER
     )
-    if zones.ILLUMINATION_MODE in shared.zone_coord.data.modes:
+    if zones.ILLUMINATION_MODE in data.modes:
         entities.append(Illumination(shared))
     entities.extend(
         WarmingDrawerDuration(shared, zone=zone)
-        for zone in zone_map
-        if zones.is_warming_drawer(zone) and shared.client.hh_supports((1, 5, 0))
+        for zone, kind in shared.zone_kinds.items()
+        if kind is zones.ZoneKind.WARMING_DRAWER
+        and shared.client.hh_supports((1, 5, 0))
     )
     return entities
 
@@ -292,11 +296,14 @@ class ZoneTemperature(ZoneEntity, NumberEntity):
     _attr_mode = NumberMode.BOX
     _attr_native_step = 1.0
 
+    ZONE_KEYS: ClassVar[dict[zones.ZoneKind, TranslationKey]] = {
+        zones.ZoneKind.FRIDGE: "temperature_fridge",
+        zones.ZoneKind.FREEZER: "temperature_freezer",
+    }
+
     def __init__(self, shared: Shared, *, zone: str) -> None:
         super().__init__(shared, zone=zone, key=zones.TEMP_KEY)
-        self._attr_translation_key, name = zone_translation("temperature", zone)
-        if name:
-            self._attr_name = name
+        self._name_after_zone(self.ZONE_KEYS, zone, "Temperature")
 
     @property
     def native_unit_of_measurement(self) -> str:
@@ -335,12 +342,18 @@ class BoostDuration(ZoneEntity, RestoreNumber):
     _attr_native_step = 1.0
     _attr_mode = NumberMode.BOX
 
-    def __init__(self, shared: Shared, *, zone: str, key: str) -> None:
+    KEYS: ClassVar[dict[zones.TimedKey, TranslationKey]] = {
+        "superCool": "duration_super_cool",
+        "superFreeze": "duration_super_freeze",
+        "partyCooling": "duration_party_cooling",
+    }
+
+    def __init__(self, shared: Shared, *, zone: str, key: zones.TimedKey) -> None:
         super().__init__(shared, zone=zone, key=key)
         self._attr_unique_id = _boost_duration_unique_id(
             shared.unique_id_prefix, zone, key
         )
-        self._attr_translation_key = f"duration_{snake(key)}"
+        self._attr_translation_key = self.KEYS[key]
         shared.boost_hours.setdefault(
             (zone, key), min(DEFAULT_BOOST_HOURS, self.native_max_value)
         )
@@ -397,7 +410,7 @@ class Timer(ZoneEntity, NumberEntity):
 
     @vzug_action
     async def async_set_native_value(self, value: float) -> None:
-        if any(zones.is_cooling_zone(z) for z in self.coordinator.data.zones):
+        if any(kind.is_cooling for kind in self.shared.zone_kinds.values()):
             # refrigerators: {"zone":"countdown1","duration":"600"}, "0" stops it
             await self._write_zone(zones.format_value(int(value) * 60))
             return

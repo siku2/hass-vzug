@@ -1,7 +1,7 @@
 """Base entities of the V-ZUG integration."""
 
 import functools
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Mapping
 from typing import Any, cast
 
 import httpx
@@ -19,6 +19,7 @@ from . import api, zones
 from .const import DOMAIN
 from .coordinator import ConfigCoordinator, Shared, ZoneCoordinator
 from .helpers import name_from_command_key
+from .translation import TranslationKey
 
 
 def vzug_action[FuncT: Callable[..., Coroutine[Any, Any, Any]]](func: FuncT) -> FuncT:
@@ -60,6 +61,7 @@ class VZugBaseEntity(Entity):
     """
 
     _attr_has_entity_name = True
+    _attr_translation_key: TranslationKey | None
 
     def __init__(self, shared: Shared, *, unique_id_suffix: str) -> None:
         self.shared = shared
@@ -70,6 +72,18 @@ class VZugBaseEntity(Entity):
     @property
     def available(self) -> bool:
         return self.shared.state_coord.last_update_success
+
+    def _name_after_zone(
+        self, keys: Mapping[zones.ZoneKind, TranslationKey], zone: str, name: str
+    ) -> None:
+        """Use the translation for the zone's kind, or '<name> <zone>' if there is
+        none."""
+        kind = self.shared.zone_kinds[zone]
+        self._attr_translation_key = keys.get(kind)
+        if self._attr_translation_key is None:
+            self._attr_name = f"{name} {zone}"
+        elif kind is zones.ZoneKind.HOB:
+            self._attr_translation_placeholders = {"zone": zones.hob_zone_letter(zone)}
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -179,9 +193,9 @@ def user_config_entities[EntityT: UserConfigEntity](
 
 
 class ZoneEntity(VZugEntity[ZoneCoordinator]):
-    """An entity reading one key of one zone of a refrigerator.
+    """An entity reading one key of one zone.
 
-    'zone' is the appliance's zone name ('fridge1', 'freezer1', 'countdown1'), or ""
+    'zone' is the appliance's zone name ('fridge1', 'cookingChamber1', '1'), or ""
     for entities about the whole appliance (PartyCooling, the 'cmd' modes).
     """
 
@@ -201,6 +215,10 @@ class ZoneEntity(VZugEntity[ZoneCoordinator]):
         if data is None:
             return None
         return data.zones.get(self.vzug_zone)
+
+    @property
+    def zone_kind(self) -> zones.ZoneKind:
+        return self.shared.zone_kinds[self.vzug_zone]
 
     @property
     def available(self) -> bool:

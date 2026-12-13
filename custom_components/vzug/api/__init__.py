@@ -26,7 +26,7 @@ RETRY_DELAY = 2.0
 # 'getCategories' answered with an empty list is asked again after these delays
 EMPTY_CATEGORIES_RETRY_DELAYS = (1.0, 2.0)
 
-DeviceStatusInactiveT = Literal["true"] | Literal["false"]
+type DeviceStatusInactiveT = Literal["true"] | Literal["false"]
 
 
 class DeviceStatusProgramEnd(TypedDict, total=False):
@@ -140,7 +140,7 @@ class DoorOpeningStats(TypedDict, total=False):
     """seconds"""
 
 
-DoorOpeningPeriod = Literal["today", "sevenDayAverage", "thirtyDayAverage"]
+type DoorOpeningPeriod = Literal["today", "sevenDayAverage", "thirtyDayAverage"]
 
 
 class DoorOpeningPeriods(TypedDict, total=False):
@@ -287,7 +287,7 @@ class AggCategory:
     commands: dict[str, Command]
 
 
-AggConfig = dict[str, AggCategory]
+type AggConfig = dict[str, AggCategory]
 
 
 @dataclasses.dataclass(kw_only=True, slots=True)
