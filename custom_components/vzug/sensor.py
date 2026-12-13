@@ -296,13 +296,15 @@ class ProgramInfoBase(SensorEntity):
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
 
     def _value(
-        self, program: Mapping[str, Any] | None, fetched_at: datetime
+        self,
+        program: Mapping[str, Any] | None,
+        fetched_at: datetime,
+        *,
+        default_status: str | None = None,
     ) -> str | datetime | None:
         if self.vzug_kind == "program_state":
-            status = (program or {}).get("status")
+            status = (program or {}).get("status", default_status)
             return status if status in zones.PROGRAM_STATES else None
-        if program is None:
-            return None
         if self.vzug_kind == "program_end_time":
             return zones.end_time(program, fetched_at)
         return zones.start_time(program, fetched_at)
@@ -364,7 +366,7 @@ class MainProgramInfo(VZugEntity[ProgramCoordinator], ProgramInfoBase):
         if data is None:
             return None
         # the program coordinator only keeps a program while one is selected
-        return self._value({"status": "idle", **(data.current or {})}, data.fetched_at)
+        return self._value(data.current, data.fetched_at, default_status="idle")
 
 
 class TimeLeft(ZoneEntity, SensorEntity):
