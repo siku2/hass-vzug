@@ -842,7 +842,9 @@ class VZugApi:
     async def get_errors(self) -> list[str]:
         """Error codes shown on the display, '/hh getDeviceStatus' (hh 1.5).
 
-        ex. {"displayedErrors":[...]}, older firmware calls the list 'errors'.
+        ex. {"errors":[...],"displayedErrors":[...]}. 'errors' also holds internal
+        codes the appliance never shows (ex. E117 on an AdoraWash V6000), so it is
+        only used by older firmware that doesn't send 'displayedErrors' at all.
         Optional: an appliance that doesn't know the command has no errors.
         """
         data = await self._command(
@@ -852,7 +854,10 @@ class VZugApi:
             attempts=2,
             value_on_err=dict,
         )
-        errors = data.get("displayedErrors") or data.get("errors") or []
+        if "displayedErrors" in data:
+            errors = data["displayedErrors"]
+        else:
+            errors = data.get("errors")
         return [str(error) for error in errors] if isinstance(errors, list) else []
 
     async def get_update_status(
