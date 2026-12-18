@@ -525,3 +525,21 @@ async def test_errors_come_from_hh_device_status():
         assert await api.get_errors() == ["E12"]
         mp.setattr(api, "_command", AsyncMock(return_value={"errors": []}))
         assert await api.get_errors() == []
+        # firmware without 'displayedErrors' only has the 'errors' list
+        mp.setattr(api, "_command", AsyncMock(return_value={"errors": ["E12"]}))
+        assert await api.get_errors() == ["E12"]
+
+
+@pytest.mark.asyncio
+async def test_errors_ignore_internal_codes_the_display_doesnt_show():
+    """An AdoraWash V6000 lists E117 in 'errors' while its display is clear."""
+    from custom_components.vzug.api import VZugApi
+
+    api = VZugApi(base_url="http://example.com")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            api,
+            "_command",
+            AsyncMock(return_value={"errors": ["E117"], "displayedErrors": []}),
+        )
+        assert await api.get_errors() == []
