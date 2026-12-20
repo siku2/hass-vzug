@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Mapping
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
@@ -27,12 +29,7 @@ PLATFORMS: list[Platform] = [
 async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry) -> bool:
     """Set up V-ZUG from a config entry."""
     base_url = URL(entry.data[CONF_BASE_URL])
-    try:
-        credentials = api.Credentials(
-            username=entry.data[CONF_USERNAME], password=entry.data[CONF_PASSWORD]
-        )
-    except KeyError:
-        credentials = None
+    credentials = _credentials(entry.data)
     shared = Shared(hass, entry, base_url, credentials)
     await shared.async_config_entry_first_refresh()
     entry.runtime_data = shared
@@ -72,14 +69,9 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entity_reg = er.async_get(hass)
         entities = er.async_entries_for_config_entry(entity_reg, entry.entry_id)
 
-        try:
-            credentials = api.Credentials(
-                username=new_data[CONF_USERNAME],
-                password=new_data[CONF_PASSWORD],
-            )
-        except KeyError:
-            credentials = None
-        client = api.VZugApi(URL(new_data[CONF_BASE_URL]), credentials=credentials)
+        client = api.VZugApi(
+            URL(new_data[CONF_BASE_URL]), credentials=_credentials(new_data)
+        )
         try:
             meta = await client.aggregate_meta()
             device = await client.get_device_status()
@@ -112,3 +104,11 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     return True
+
+
+def _credentials(data: Mapping[str, Any]) -> api.Credentials | None:
+    """The stored credentials; entries set up without them store None for both."""
+    username, password = data.get(CONF_USERNAME), data.get(CONF_PASSWORD)
+    if username is None or password is None:
+        return None
+    return api.Credentials(username=username, password=password)

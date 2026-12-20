@@ -71,6 +71,21 @@ async def test_wrong_credentials_start_reauth(
     assert [flow["context"]["source"] for flow in flows] == ["reauth"]
 
 
+async def test_appliance_asking_for_credentials_starts_reauth(
+    hass: HomeAssistant, appliances: ApplianceNetwork
+) -> None:
+    """An entry set up without credentials, after the appliance starts asking for them."""
+    appliance = appliances.add("adora_dish_v6000", username="admin", password="secret")
+    entry = mock_entry(appliance, username=None, password=None)
+    entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    flows = hass.config_entries.flow.async_progress()
+    assert [flow["context"]["source"] for flow in flows] == ["reauth"]
+
+
 async def test_digest_credentials_work(
     hass: HomeAssistant, appliances: ApplianceNetwork
 ) -> None:
