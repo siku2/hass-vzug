@@ -179,9 +179,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors[CONF_BASE] = ERR_CANNOT_CONNECT
             else:
                 await self.async_set_unique_id(dr.format_mac(meta.mac_address))
-                self._abort_if_unique_id_mismatch(reason=ABORT_WRONG_DEVICE)
+                entry = self._get_reauth_entry()
+                # entries from before 0.4.0 have no unique id to compare with
+                if entry.unique_id is not None:
+                    self._abort_if_unique_id_mismatch(reason=ABORT_WRONG_DEVICE)
                 return self.async_update_reload_and_abort(
-                    self._get_reauth_entry(),
+                    entry,
+                    unique_id=self.unique_id,
                     data_updates={
                         CONF_USERNAME: self._username,
                         CONF_PASSWORD: self._password,

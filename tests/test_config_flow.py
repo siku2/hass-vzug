@@ -202,6 +202,26 @@ async def test_reauth(hass: HomeAssistant, appliances: ApplianceNetwork) -> None
     assert entry.data[CONF_BASE_URL] == appliance.base_url
 
 
+async def test_reauth_of_an_entry_without_unique_id(
+    hass: HomeAssistant, appliances: ApplianceNetwork
+) -> None:
+    """Entries from before 0.4.0 have no unique id; reauth gives them one."""
+    appliance = appliances.add(DEVICE, username="admin", password="secret")
+    entry = mock_entry(appliance, username=None, password=None)
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, minor_version=1, unique_id=None)
+
+    result = await entry.start_reauth_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "admin", CONF_PASSWORD: "secret"}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert entry.unique_id == dr.format_mac(appliance.mac_address)
+    assert entry.data[CONF_USERNAME] == "admin"
+
+
 async def test_reauth_with_another_appliance(
     hass: HomeAssistant, appliances: ApplianceNetwork
 ) -> None:
