@@ -70,3 +70,27 @@ async def test_migration_closes_the_client_when_the_appliance_fails():
         )
 
     client.aclose.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_migration_leaves_unique_ids_for_after_reauth():
+    """An appliance that now wants credentials doesn't block migration."""
+    hass = MagicMock()
+    client = _client()
+    client.aggregate_meta.side_effect = vzug.api.AuthenticationFailed
+
+    with (
+        patch.object(vzug.api, "VZugApi", return_value=client),
+        patch.object(vzug.er, "async_get"),
+        patch.object(vzug.er, "async_entries_for_config_entry", return_value=[]),
+    ):
+        assert await vzug.async_migrate_entry(
+            hass, _entry(1, 1, {"host": "192.0.2.10"})
+        )
+
+    client.aclose.assert_awaited_once()
+    assert hass.config_entries.async_update_entry.call_args.kwargs == {
+        "data": {"base_url": "http://192.0.2.10"},
+        "version": 2,
+        "minor_version": 1,
+    }

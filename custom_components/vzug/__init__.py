@@ -75,6 +75,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             meta = await client.aggregate_meta()
             device = await client.get_device_status()
+        except api.AuthenticationFailed:
+            # keep what is migrated so setup can start reauth; the unique ids follow after it
+            _LOGGER.warning("appliance needs credentials, migrating unique ids after reauth")
+            hass.config_entries.async_update_entry(
+                entry, data=new_data, version=2, minor_version=1
+            )
+            return True
         finally:
             await client.aclose()
 

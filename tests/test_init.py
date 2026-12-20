@@ -86,6 +86,23 @@ async def test_appliance_asking_for_credentials_starts_reauth(
     assert [flow["context"]["source"] for flow in flows] == ["reauth"]
 
 
+async def test_pre_2_2_entry_asking_for_credentials_starts_reauth(
+    hass: HomeAssistant, appliances: ApplianceNetwork
+) -> None:
+    """Migrating an entry from before 2.2 doesn't fail when the appliance wants credentials."""
+    appliance = appliances.add("adora_dish_v6000", username="admin", password="secret")
+    entry = mock_entry(appliance, username=None, password=None)
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, minor_version=1)
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert (entry.version, entry.minor_version) == (2, 1)
+    flows = hass.config_entries.flow.async_progress()
+    assert [flow["context"]["source"] for flow in flows] == ["reauth"]
+
+
 async def test_digest_credentials_work(
     hass: HomeAssistant, appliances: ApplianceNetwork
 ) -> None:
