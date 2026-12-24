@@ -45,6 +45,9 @@ class EcoDescription(SensorEntityDescription):
     translation_key: TranslationKey
     category: Literal["water", "energy"]
     field: Literal["total", "program", "average", "lastMonth", "lastYear"]
+    # a meter reading: it can't change while the appliance doesn't answer, so the
+    # last one is kept instead of going unavailable (#202)
+    meter: bool = False
 
 
 _ECO_SENSORS: list[EcoDescription] = [
@@ -52,6 +55,7 @@ _ECO_SENSORS: list[EcoDescription] = [
         key="water_total",
         category="water",
         field="total",
+        meter=True,
         device_class=SensorDeviceClass.WATER,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="L",
@@ -72,6 +76,7 @@ _ECO_SENSORS: list[EcoDescription] = [
         key="energy_total",
         category="energy",
         field="total",
+        meter=True,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="kWh",
@@ -541,6 +546,13 @@ class Eco(StateBase):
     def __init__(self, shared: Shared, desc: EcoDescription) -> None:
         super().__init__(shared, unique_id_suffix=f"sensor-{desc.key}")
         self.entity_description = desc
+
+    @property
+    def available(self) -> bool:
+        if self.entity_description.meter:
+            # the coordinator keeps the last answer while the appliance is gone
+            return self.native_value is not None
+        return super().available
 
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
