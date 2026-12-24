@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from typing import Any
 from unittest.mock import patch
 
 # Home Assistant 2026.11 aliases httpx and httpcore to httpx2 and httpcore2 on
@@ -39,7 +40,8 @@ def appliances() -> Iterator[ApplianceNetwork]:
     """Simulated appliances; every VZugApi talks to them instead of the network."""
     network = ApplianceNetwork()
 
-    def create_client(self: api.VZugApi) -> httpx.AsyncClient:
+    def create_client(self: api.VZugApi, **kwargs: Any) -> httpx.AsyncClient:
+        network.clients.append(kwargs)
         return httpx.AsyncClient(auth=self._auth, transport=network.transport())
 
     with patch.object(api.VZugApi, "_create_client", create_client):

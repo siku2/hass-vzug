@@ -28,6 +28,8 @@ def shared():
     instance.hass = MagicMock()
     instance.config_entry = MagicMock()
     instance.client = MagicMock()
+    # something answers at the appliance's address
+    instance.client.probe = AsyncMock()
     instance.config_coord = MagicMock()
     instance.state_coord = MagicMock()
     instance.state_coord.data = None
@@ -309,6 +311,18 @@ async def test_unreachable_appliance_retries_the_setup(shared):
     # HA retries with its own backoff, our retries would only block the startup
     shared.client.aggregate_meta.assert_awaited_once_with(attempts=1)
     shared.state_coord.async_config_entry_first_refresh.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_switched_off_appliance_fails_the_probe(shared):
+    """Nothing answers: the setup stops before the slow wake-up (#202)."""
+    shared.client.probe = AsyncMock(side_effect=httpx.ConnectError(""))
+    shared.client.aggregate_meta = AsyncMock()
+
+    with pytest.raises(ConfigEntryNotReady):
+        await shared.async_config_entry_first_refresh()
+
+    shared.client.aggregate_meta.assert_not_awaited()
 
 
 @pytest.mark.asyncio
