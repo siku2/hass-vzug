@@ -899,6 +899,9 @@
         },
         "no_settings": {
             "message": "The appliance returned no settings"
+        },
+        "client_closed": {
+            "message": "The integration was reloaded while the action ran, please try again"
         }
     }
 }

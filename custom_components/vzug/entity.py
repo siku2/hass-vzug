@@ -34,6 +34,10 @@ def vzug_action[FuncT: Callable[..., Coroutine[Any, Any, Any]]](func: FuncT) -> 
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="auth_failed"
             ) from err
+        except api.ClientClosed as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="client_closed"
+            ) from err
         except httpx.HTTPStatusError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,

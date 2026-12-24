@@ -899,6 +899,9 @@
         },
         "no_settings": {
             "message": "L'appareil n'a renvoyé aucun réglage"
+        },
+        "client_closed": {
+            "message": "L'intégration a été rechargée pendant l'action, réessaie"
         }
     }
 }

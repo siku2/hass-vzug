@@ -297,6 +297,7 @@ class VZugApi:
             if credentials
             else None
         )
+        self._closed = False
         self._client = self._create_client()
         # only one request at a time may be inside the client, see '_get'
         self._request_lock = asyncio.Lock()
@@ -328,9 +329,12 @@ class VZugApi:
         return httpx.AsyncClient(auth=self._auth, transport=transport)
 
     async def aclose(self) -> None:
+        self._closed = True
         await self._client.aclose()
 
     async def _get(self, url: str) -> httpx.Response:
+        if self._closed:
+            raise ClientClosed
         # Requests must not queue up inside httpcore's connection pool. If a request
         # gives up waiting there (pool timeout or cancellation) in the same moment
         # the pool hands it a freshly created connection, that connection is never
@@ -465,6 +469,9 @@ class VZugApi:
             except httpx.TransportError as err:
                 last_exc = err
                 _LOGGER.debug("transport error: %r", err)
+            except ClientClosed:
+                # closed for good, retrying only delays the error
+                raise
             except Exception as exc:
                 last_exc = exc
                 _LOGGER.debug("unknown error: %r", exc)
@@ -1109,6 +1116,17 @@ class VZugApi:
 
 
 class AuthenticationFailed(Exception): ...
+
+
+class ClientClosed(Exception):
+    """The client was closed, ex. because the config entry was unloaded.
+
+    An action can still be running then: it was started before the unload, or
+    is waiting to retry.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("the client was closed")
 
 
 class InvalidResponse(Exception):
