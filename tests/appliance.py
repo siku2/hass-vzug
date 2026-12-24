@@ -73,6 +73,8 @@ class FakeAppliance:
     calls: list[Call] = field(default_factory=list)
     overrides: dict[tuple[str, str], Override] = field(default_factory=dict)
     reachable: bool = True
+    # every request that tried to reach the appliance, answered or not
+    attempts: int = 0
     cmd_values: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -115,6 +117,7 @@ class FakeAppliance:
     # request handling
 
     def handle(self, request: httpx.Request) -> httpx.Response:
+        self.attempts += 1
         if not self.reachable:
             raise httpx.ConnectError("appliance unreachable", request=request)
         if self.password is not None and not self._authorized(request):
@@ -212,6 +215,8 @@ class ApplianceNetwork:
 
     def __init__(self) -> None:
         self.appliances: dict[str, FakeAppliance] = {}
+        # the arguments of every http client the integration created
+        self.clients: list[dict[str, Any]] = []
 
     def add(
         self,

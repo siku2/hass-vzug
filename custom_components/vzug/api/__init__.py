@@ -22,6 +22,12 @@ _LOGGER = logging.getLogger(__name__)
 # error is not enough to write the command off.
 ZH_MODE_WARMUP_MAX_FAILURES = 3
 
+# 'probe' asks the AI module, which answers without waking the appliance
+PROBE_COMMAND = "getMacAddress"
+# seconds 'probe' waits for an answer. A switched-off appliance never answers, and
+# the normal client would wait for 5 connection retries: some 26 s (#202).
+PROBE_TIMEOUT = 5.0
+
 # seconds between two attempts of a command: 0s, then this, twice this, ...
 RETRY_DELAY = 2.0
 # 'getCategories' answered with an empty list is asked again after these delays
@@ -315,7 +321,9 @@ class VZugApi:
         """Whether the hh API is at least 'version' (or unknown)."""
         return self.hh_api_version is None or self.hh_api_version >= version
 
-    def _create_client(self) -> httpx.AsyncClient:
+    def _create_client(
+        self, *, retries: int = 5, timeout: float | None = None
+    ) -> httpx.AsyncClient:
         transport = httpx.AsyncHTTPTransport(
             verify=False,
             # The appliances can't handle concurrent requests reliably: an AdoraWash
@@ -323,9 +331,22 @@ class VZugApi:
             # requests run at the same time. A 4xx isn't retried, so a single such
             # answer fails the whole config refresh. One connection at a time.
             limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
-            retries=5,
+            retries=retries,
         )
-        return httpx.AsyncClient(auth=self._auth, transport=transport)
+        if timeout is None:
+            return httpx.AsyncClient(auth=self._auth, transport=transport)
+        return httpx.AsyncClient(auth=self._auth, transport=transport, timeout=timeout)
+
+    async def probe(self) -> None:
+        """Check that something answers at the appliance's address, quickly.
+
+        One attempt with a short timeout, so a switched-off appliance is noticed
+        in seconds. Any answer counts, an error too: some appliances answer with
+        a 503 until they are woken up. Raises httpx's error if nothing answers.
+        """
+        url = f"{self._base_url / 'ai'}?command={PROBE_COMMAND}"
+        async with self._create_client(retries=0, timeout=PROBE_TIMEOUT) as client:
+            await client.get(url)
 
     async def aclose(self) -> None:
         await self._client.aclose()

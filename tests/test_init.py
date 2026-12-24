@@ -1,11 +1,14 @@
 """Setting the integration up in a running Home Assistant, against simulated appliances."""
 
+import httpx
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+
+from custom_components.vzug import api
 
 from .appliance import DEVICES, ApplianceNetwork
 from .common import mock_entry
@@ -55,6 +58,34 @@ async def test_unreachable_appliance_retries_setup(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.SETUP_RETRY
+    # one quick connection attempt, no retries: a switched-off appliance must not
+    # hold up the start of Home Assistant (#202)
+    assert appliance.attempts == 1
+    assert {"retries": 0, "timeout": api.PROBE_TIMEOUT} in appliances.clients
+
+
+async def test_appliance_answering_with_an_error_is_set_up(
+    hass: HomeAssistant, appliances: ApplianceNetwork
+) -> None:
+    """Any answer means the appliance is there, even an error.
+
+    Some (ex. AdoraWash V2000) answer with a 503 until they are woken up.
+    """
+    appliance = appliances.add("adora_dish_v6000")
+    answers = iter([httpx.Response(503, json={"error": "503.01"})])
+
+    def first_a_503(value: str | None) -> httpx.Response:
+        if (answer := next(answers, None)) is not None:
+            return answer
+        return appliance._answer_ai(api.PROBE_COMMAND)
+
+    appliance.set_response("ai", api.PROBE_COMMAND, first_a_503)
+    entry = mock_entry(appliance)
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
 
 
 async def test_wrong_credentials_start_reauth(

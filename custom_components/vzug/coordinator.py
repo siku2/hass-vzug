@@ -164,6 +164,9 @@ class Shared:
         # program). Fail fast and let HA retry the setup with its own backoff instead
         # of blocking startup with our retries, or ending up in 'setup failed' for good.
         try:
+            # a switched-off appliance would hold up the start of Home Assistant
+            # for the transport's connection retries otherwise (#202)
+            await self.client.probe()
             async with detect_auth_failed():
                 self.meta = await self.client.aggregate_meta(attempts=1)
         except ConfigEntryAuthFailed:
