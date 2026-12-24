@@ -797,3 +797,19 @@ def test_appliance_type(raw, expected):
         ).appliance_type
         is expected
     )
+
+
+async def test_closed_client_is_not_retried():
+    """A closed client stays closed, retrying only delays the error (#188)."""
+    from custom_components.vzug.api import ClientClosed
+
+    client = VZugApi("http://192.0.2.1")
+    await client.aclose()
+    with (
+        patch(
+            "custom_components.vzug.api.asyncio.sleep", new_callable=AsyncMock
+        ) as sleep,
+        pytest.raises(ClientClosed),
+    ):
+        await client.get_device_status(attempts=5)
+    sleep.assert_awaited_once_with(0)

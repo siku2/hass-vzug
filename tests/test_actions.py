@@ -528,3 +528,20 @@ async def test_update_progress(hass: HomeAssistant, dishwasher: FakeAppliance) -
     state = hass.states.get("update.adora_sl_update")
     assert state.attributes["in_progress"] is True
     assert state.attributes["update_percentage"] == 60
+
+
+async def test_action_after_the_client_closed(
+    hass: HomeAssistant, cooler: FakeAppliance
+) -> None:
+    """An action still running when the entry unloads gets a closed client (#188).
+
+    It must not be retried and must not end as an unexpected exception.
+    """
+    entry = hass.config_entries.async_entries("vzug")[0]
+    await entry.runtime_data.client.aclose()
+
+    with pytest.raises(HomeAssistantError, match="reloaded") as err:
+        await _call(hass, "switch", SERVICE_TURN_ON, "switch.kuhlschrank_holiday_mode")
+    assert err.value.translation_key == "client_closed"
+    # nothing reached the appliance, and nothing was tried twice
+    assert cooler.calls == []

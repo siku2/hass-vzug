@@ -899,6 +899,9 @@
     },
     "no_settings": {
       "message": "Das Gerät hat keine Einstellungen geliefert"
+    },
+    "client_closed": {
+      "message": "Die Integration wurde neu geladen, während die Aktion lief, bitte versuche es erneut"
     }
   }
 }
