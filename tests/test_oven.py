@@ -216,3 +216,35 @@ async def test_remote_start_is_opt_in_and_reports_a_refusal():
         "status": "400",
         "response": "400.04",
     }
+
+
+def test_duration_in_whole_minutes():
+    """An oven with a 10 s step: whole minutes keep the input field narrow (#206)."""
+    from custom_components.vzug.number import ProgramSetting
+
+    selected = {
+        "id": 4,
+        "status": "selected",
+        "zone": "cookingChamber1",
+        "duration": {"set": 1800, "min": 10, "max": 259200, "step": 10},
+    }
+    duration = ProgramSetting(_program_shared(selected), key="duration")
+    assert duration.native_step == 1.0
+    assert duration.native_min_value == 1.0
+    assert duration.native_max_value == 4320.0
+    assert duration.native_value == 30.0
+
+
+def test_duration_step_of_several_minutes():
+    from custom_components.vzug.number import ProgramSetting
+
+    selected = {
+        "id": 4,
+        "status": "selected",
+        "zone": "cookingChamber1",
+        "duration": {"set": 3600, "min": 300, "max": 7200, "step": 90},
+    }
+    duration = ProgramSetting(_program_shared(selected), key="duration")
+    # whole minutes that are also whole steps: 180 s
+    assert duration.native_step == 3.0
+    assert duration.native_min_value == 5.0
