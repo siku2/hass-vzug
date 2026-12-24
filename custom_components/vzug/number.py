@@ -1,3 +1,4 @@
+import math
 from typing import ClassVar
 
 from homeassistant.components.number import (
@@ -97,7 +98,9 @@ class ProgramSetting(VZugEntity[ProgramCoordinator], NumberEntity):
 
     @property
     def native_min_value(self) -> float:
-        return self._field("min") or 0.0
+        low = self._field("min") or 0.0
+        # the duration is set in whole minutes, see 'native_step'
+        return float(math.ceil(low)) if self.vzug_key == "duration" else low
 
     @property
     def native_max_value(self) -> float:
@@ -105,7 +108,14 @@ class ProgramSetting(VZugEntity[ProgramCoordinator], NumberEntity):
 
     @property
     def native_step(self) -> float:
+        if self.vzug_key == "duration":
+            return _whole_minutes_step(self._seconds("step"))
         return self._field("step") or 1.0
+
+    def _seconds(self, field: zones.Field) -> int | None:
+        data = self.coordinator.data
+        value = zones.value_field(data.current if data else None, self.vzug_key, field)
+        return int(value) if isinstance(value, (int, float)) and value > 0 else None
 
     @property
     def native_value(self) -> float | None:
@@ -471,3 +481,16 @@ class UserConfig(NumberEntity, UserConfigEntity):
     async def async_set_native_value(self, value: float) -> None:
         await self.shared.client.set_command(self.vzug_command_key, str(int(value)))
         await self.coordinator.async_request_refresh()
+
+
+def _whole_minutes_step(step_seconds: int | None) -> float:
+    """The duration step in minutes, for a step the appliance gives in seconds.
+
+    Ovens offer steps of 10 seconds, which in minutes is 0.1666…: Home Assistant
+    then makes the input as wide as all those decimals (#206). Whole minutes are
+    precise enough to cook, so the step is the smallest number of minutes that is
+    also a whole number of the appliance's steps.
+    """
+    if not step_seconds:
+        return 1.0
+    return math.lcm(step_seconds, 60) / 60
