@@ -295,6 +295,9 @@
             },
             "optidos_level_b": {
                 "name": "Niveau OptiDos réservoir B"
+            },
+            "last_seen": {
+                "name": "Vu pour la dernière fois"
             }
         },
         "update": {
@@ -344,6 +347,9 @@
             },
             "add_wash": {
                 "name": "Ajout de linge possible"
+            },
+            "connection": {
+                "name": "Connexion"
             }
         },
         "number": {

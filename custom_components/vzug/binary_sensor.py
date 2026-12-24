@@ -22,7 +22,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     shared = config_entry.runtime_data
-    entities: list[BinarySensorEntity] = []
+    entities: list[BinarySensorEntity] = [Connection(shared)]
     if shared.client.hh_supports((1, 5, 0)):
         entities.append(Errors(shared))
     if shared.zone_coord is not None:
@@ -91,6 +91,30 @@ class TimerRinging(ZoneBaseEntity, BinarySensorEntity):
         zone = self.zone_data or {}
         left = zones.value_field(zone, zones.TIMER_KEY, "act")
         return zone.get("status") == "idle" and left == 0
+
+
+class Connection(VZugEntity[StateCoordinator], BinarySensorEntity):
+    """Whether the appliance answered the last state poll.
+
+    Available even while the appliance is gone, that's what it is there to show.
+    """
+
+    _attr_translation_key = "connection"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, shared: Shared) -> None:
+        super().__init__(
+            shared, shared.state_coord, unique_id_suffix="binary_sensor-connection"
+        )
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.last_update_success
 
 
 class Errors(VZugEntity[StateCoordinator], BinarySensorEntity):

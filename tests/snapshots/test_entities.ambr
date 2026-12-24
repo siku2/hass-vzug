@@ -1,6 +1,17 @@
 # serializer version: 1
 # name: test_entities[adora_dish_v6000]
   dict({
+    '02:43:a0:d1:80:f9-binary_sensor-connection': dict({
+      'device_class': <BinarySensorDeviceClass.CONNECTIVITY: 'connectivity'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'binary_sensor.adora_sl_connection',
+      'icon': None,
+      'original_name': 'Connection',
+      'state': 'on',
+      'translation_key': 'connection',
+      'unit': None,
+    }),
     '02:43:a0:d1:80:f9-binary_sensor-errors': dict({
       'device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
       'disabled_by': None,
@@ -197,6 +208,17 @@
       'original_name': 'Last Notification',
       'state': 'Glanzmittel nachfüllen!',
       'translation_key': 'last_notification',
+      'unit': None,
+    }),
+    '02:43:a0:d1:80:f9-sensor-last_seen': dict({
+      'device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'sensor.adora_sl_last_seen',
+      'icon': None,
+      'original_name': 'Last seen',
+      'state': '2026-01-15T12:00:00+00:00',
+      'translation_key': 'last_seen',
       'unit': None,
     }),
     '02:43:a0:d1:80:f9-sensor-program': dict({
@@ -687,6 +709,17 @@
 # ---
 # name: test_entities[adora_slq]
   dict({
+    '02:7a:1c:92:79:28-binary_sensor-connection': dict({
+      'device_class': <BinarySensorDeviceClass.CONNECTIVITY: 'connectivity'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'binary_sensor.adora_slq_emulator_connection',
+      'icon': None,
+      'original_name': 'Connection',
+      'state': 'on',
+      'translation_key': 'connection',
+      'unit': None,
+    }),
     '02:7a:1c:92:79:28-check-update': dict({
       'device_class': <ButtonDeviceClass.UPDATE: 'update'>,
       'disabled_by': None,
@@ -751,6 +784,17 @@
       'original_name': 'Last Notification',
       'state': 'Programm 30°C Ecoprogramm beendet - Energie: 0,4kWh, Wasser: 45ℓ.',
       'translation_key': 'last_notification',
+      'unit': None,
+    }),
+    '02:7a:1c:92:79:28-sensor-last_seen': dict({
+      'device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'sensor.adora_slq_emulator_last_seen',
+      'icon': None,
+      'original_name': 'Last seen',
+      'state': '2026-01-15T12:00:00+00:00',
+      'translation_key': 'last_seen',
       'unit': None,
     }),
     '02:7a:1c:92:79:28-sensor-program': dict({
@@ -1054,6 +1098,17 @@
 # ---
 # name: test_entities[adora_tslq_wp]
   dict({
+    '02:47:41:99:80:e4-binary_sensor-connection': dict({
+      'device_class': <BinarySensorDeviceClass.CONNECTIVITY: 'connectivity'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'binary_sensor.adora_tslq_wp_emulator_connection',
+      'icon': None,
+      'original_name': 'Connection',
+      'state': 'on',
+      'translation_key': 'connection',
+      'unit': None,
+    }),
     '02:47:41:99:80:e4-check-update': dict({
       'device_class': <ButtonDeviceClass.UPDATE: 'update'>,
       'disabled_by': None,
@@ -1118,6 +1173,17 @@
       'original_name': 'Last Notification',
       'state': 'Knitterschutz endet in 5 Minuten - bitte entnehmen Sie die Wäsche!',
       'translation_key': 'last_notification',
+      'unit': None,
+    }),
+    '02:47:41:99:80:e4-sensor-last_seen': dict({
+      'device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'sensor.adora_tslq_wp_emulator_last_seen',
+      'icon': None,
+      'original_name': 'Last seen',
+      'state': '2026-01-15T12:00:00+00:00',
+      'translation_key': 'last_seen',
       'unit': None,
     }),
     '02:47:41:99:80:e4-sensor-program': dict({
@@ -1322,6 +1388,17 @@
 # ---
 # name: test_entities[adora_wash_v6000]
   dict({
+    '02:3a:1e:e3:51:12-binary_sensor-connection': dict({
+      'device_class': <BinarySensorDeviceClass.CONNECTIVITY: 'connectivity'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'binary_sensor.adorawash_v6000_connection',
+      'icon': None,
+      'original_name': 'Connection',
+      'state': 'on',
+      'translation_key': 'connection',
+      'unit': None,
+    }),
     '02:3a:1e:e3:51:12-binary_sensor-errors': dict({
       'device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
       'disabled_by': None,
@@ -1474,6 +1551,17 @@
       'original_name': 'Last Notification',
       'state': 'Programm 20°C WetClean beendet – Energie: 0,1kWh, Wasser: 38ℓ',
       'translation_key': 'last_notification',
+      'unit': None,
+    }),
+    '02:3a:1e:e3:51:12-sensor-last_seen': dict({
+      'device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'sensor.adorawash_v6000_last_seen',
+      'icon': None,
+      'original_name': 'Last seen',
+      'state': '2026-01-15T12:00:00+00:00',
+      'translation_key': 'last_seen',
       'unit': None,
     }),
     '02:3a:1e:e3:51:12-sensor-program': dict({
@@ -1799,6 +1887,17 @@
 # ---
 # name: test_entities[combair_steamer_v6000_76c]
   dict({
+    '02:56:61:f8:c4:21-binary_sensor-connection': dict({
+      'device_class': <BinarySensorDeviceClass.CONNECTIVITY: 'connectivity'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'binary_sensor.combairsteamer_v6000_76c_connection',
+      'icon': None,
+      'original_name': 'Connection',
+      'state': 'on',
+      'translation_key': 'connection',
+      'unit': None,
+    }),
     '02:56:61:f8:c4:21-binary_sensor-errors': dict({
       'device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
       'disabled_by': None,
@@ -2039,6 +2138,17 @@
       'original_name': 'Last Notification',
       'state': 'Bitte schliessen Sie die Tür.',
       'translation_key': 'last_notification',
+      'unit': None,
+    }),
+    '02:56:61:f8:c4:21-sensor-last_seen': dict({
+      'device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'sensor.combairsteamer_v6000_76c_last_seen',
+      'icon': None,
+      'original_name': 'Last seen',
+      'state': '2026-01-15T12:00:00+00:00',
+      'translation_key': 'last_seen',
       'unit': None,
     }),
     '02:56:61:f8:c4:21-sensor-program': dict({
@@ -2298,6 +2408,17 @@
 # ---
 # name: test_entities[combi_cooler_v4000]
   dict({
+    '02:43:a0:d1:80:c0-binary_sensor-connection': dict({
+      'device_class': <BinarySensorDeviceClass.CONNECTIVITY: 'connectivity'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'binary_sensor.kuhlschrank_connection',
+      'icon': None,
+      'original_name': 'Connection',
+      'state': 'on',
+      'translation_key': 'connection',
+      'unit': None,
+    }),
     '02:43:a0:d1:80:c0-binary_sensor-errors': dict({
       'device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
       'disabled_by': None,
@@ -2494,6 +2615,17 @@
       'original_name': 'Last Notification',
       'state': 'Tür offen',
       'translation_key': 'last_notification',
+      'unit': None,
+    }),
+    '02:43:a0:d1:80:c0-sensor-last_seen': dict({
+      'device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+      'disabled_by': None,
+      'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+      'entity_id': 'sensor.kuhlschrank_last_seen',
+      'icon': None,
+      'original_name': 'Last seen',
+      'state': '2026-01-15T12:00:00+00:00',
+      'translation_key': 'last_seen',
       'unit': None,
     }),
     '02:43:a0:d1:80:c0-sensor-program': dict({

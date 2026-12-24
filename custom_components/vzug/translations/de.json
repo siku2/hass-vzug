@@ -295,6 +295,9 @@
       },
       "optidos_level_b": {
         "name": "OptiDos Tank B Füllstand"
+      },
+      "last_seen": {
+        "name": "Zuletzt gesehen"
       }
     },
     "update": {
@@ -344,6 +347,9 @@
       },
       "add_wash": {
         "name": "Wäsche nachlegen möglich"
+      },
+      "connection": {
+        "name": "Verbindung"
       }
     },
     "number": {

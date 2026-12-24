@@ -295,6 +295,9 @@
             },
             "optidos_level_b": {
                 "name": "OptiDos tray B level"
+            },
+            "last_seen": {
+                "name": "Last seen"
             }
         },
         "update": {
@@ -344,6 +347,9 @@
             },
             "add_wash": {
                 "name": "Adding laundry possible"
+            },
+            "connection": {
+                "name": "Connection"
             }
         },
         "number": {

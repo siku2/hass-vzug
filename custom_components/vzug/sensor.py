@@ -151,6 +151,7 @@ async def async_setup_entry(
         ProgramEndRaw(shared),
         Status(shared),
         LastNotification(shared),
+        LastSeen(shared),
     ]
     if shared.client.hh_supports((1, 2, 0)):
         entities.append(ZhMode(shared))
@@ -546,6 +547,25 @@ class Eco(StateBase):
     def native_value(self) -> StateType | date | datetime | Decimal:
         metric = self.coordinator.data.eco_info.get(self.entity_description.category)
         return _state((metric or {}).get(self.entity_description.field))
+
+
+class LastSeen(StateBase):
+    """When the appliance last answered, kept while it is gone."""
+
+    _attr_translation_key = "last_seen"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, shared: Shared) -> None:
+        super().__init__(shared, unique_id_suffix="sensor-last_seen")
+
+    @property
+    def available(self) -> bool:
+        return self.shared.last_seen is not None
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.shared.last_seen
 
 
 class LastNotification(StateBase):
