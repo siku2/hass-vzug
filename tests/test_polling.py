@@ -81,9 +81,16 @@ async def test_unreachable_appliance_becomes_unavailable(
 
     entity_ids = hass.states.async_entity_ids()
 
+    # meter readings: they don't change while the appliance is off (#202)
+    totals = {"sensor.adora_sl_water_total", "sensor.adora_sl_energy_total"}
+    readings = {e: hass.states.get(e).state for e in totals}
+
     appliance.reachable = False
     await _tick(hass, freezer, coordinator.STATE_COORD_IDLE_INTERVAL)
-    assert {hass.states.get(e).state for e in entity_ids} == {"unavailable"}
+    assert {hass.states.get(e).state for e in entity_ids if e not in totals} == {
+        "unavailable"
+    }
+    assert {e: hass.states.get(e).state for e in totals} == readings
 
     appliance.reachable = True
     await _tick(hass, freezer, coordinator.STATE_COORD_IDLE_INTERVAL)

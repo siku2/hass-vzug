@@ -48,7 +48,7 @@ For every appliance:
 - All user settings are exposed as entities so you can modify the device settings on the fly.
 - Program, program state and program end sensors.
 - Errors shown on the appliance's display, its V-ZUG-Home mode and its cloud connection.
-- Eco status (water and energy, including last month and last year).
+- Eco status (water and energy, including last month and last year). The water and energy totals keep their last reading while the appliance is switched off.
 
 By appliance type:
 
