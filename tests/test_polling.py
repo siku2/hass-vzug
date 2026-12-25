@@ -79,15 +79,24 @@ async def test_unreachable_appliance_becomes_unavailable(
     await setup_appliance(hass, appliance)
     assert hass.states.get("sensor.adora_sl_last_notification").state != "unavailable"
 
-    entity_ids = hass.states.async_entity_ids()
+    connection = "binary_sensor.adora_sl_connection"
+    last_seen = "sensor.adora_sl_last_seen"
+    # they show the connection itself, so they stay available (#202)
+    entity_ids = set(hass.states.async_entity_ids()) - {connection, last_seen}
+    assert hass.states.get(connection).state == "on"
+    seen = hass.states.get(last_seen).state
 
     appliance.reachable = False
     await _tick(hass, freezer, coordinator.STATE_COORD_IDLE_INTERVAL)
     assert {hass.states.get(e).state for e in entity_ids} == {"unavailable"}
+    assert hass.states.get(connection).state == "off"
+    assert hass.states.get(last_seen).state == seen
 
     appliance.reachable = True
     await _tick(hass, freezer, coordinator.STATE_COORD_IDLE_INTERVAL)
     assert "unavailable" not in {hass.states.get(e).state for e in entity_ids}
+    assert hass.states.get(connection).state == "on"
+    assert hass.states.get(last_seen).state > seen
 
 
 async def test_busy_config_tree_keeps_the_settings(

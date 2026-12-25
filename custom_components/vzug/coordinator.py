@@ -156,6 +156,8 @@ class Shared:
         self._eco_stale_count = 0
         self._device_active: bool | None = None
         self._last_device_probe: datetime | None = None
+        # when the appliance last answered a state poll
+        self.last_seen: datetime | None = None
         self._last_notification: str | None = None
         self._last_update_activity: datetime | None = None
 
@@ -369,6 +371,7 @@ class Shared:
                     translation_key="update_failed",
                     translation_placeholders={"data": "state", "error": repr(exc)},
                 ) from exc
+            self.last_seen = dt_util.utcnow()
 
             if self._note_notifications(state.notifications) and not probe:
                 # something happened at the appliance: a program finished, or a
