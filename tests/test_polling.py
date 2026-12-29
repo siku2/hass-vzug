@@ -1,5 +1,7 @@
 """How the integration follows an appliance over time, in a running Home Assistant."""
 
+from datetime import timedelta
+
 import httpx
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
@@ -163,3 +165,74 @@ async def test_new_setting_becomes_an_entity(
         set(hass.states.async_entity_ids("switch"))
     )
     assert hass.states.get("switch.kuhlschrank_turalarm").state == "on"
+
+
+async def test_timer_ringing_shows_right_when_it_runs_out(
+    hass: HomeAssistant, appliances: ApplianceNetwork, freezer: FrozenDateTimeFactory
+) -> None:
+    """The zones are asked again when the kitchen timer runs out (#207).
+
+    The appliance rings until someone stops the timer. With only the regular
+    poll, a ring that is stopped within half a minute never shows.
+    """
+    appliance = appliances.add("combair_steamer_v6000_76c")
+    programs = appliance.response_json("hh_get_getprogram.json")
+    countdown = next(zone for zone in programs if zone.get("zone") == "countdown1")
+
+    def answer(value: str | None) -> httpx.Response:
+        return httpx.Response(200, json=programs)
+
+    appliance.set_response("hh", "getProgram", answer)
+    await setup_appliance(hass, appliance)
+    ringing = "binary_sensor.combairsteamer_v6000_76c_timer_ringing"
+
+    # a one minute timer, 12 s left at the next poll
+    countdown.update(
+        status="active",
+        duration={"set": 60, "act": 12, "min": 10, "max": 259200, "step": 10},
+    )
+    await _tick(hass, freezer, coordinator.ZONE_COORD_INTERVAL)
+    assert hass.states.get(ringing).state == "off"
+
+    # it runs out and rings
+    countdown.update(
+        status="idle",
+        duration={"set": 60, "act": 0, "min": 10, "max": 259200, "step": 10},
+    )
+    await _tick(hass, freezer, timedelta(seconds=15))
+    assert hass.states.get(ringing).state == "on"
+
+
+async def test_no_extra_poll_without_a_running_timer(
+    hass: HomeAssistant, appliances: ApplianceNetwork, freezer: FrozenDateTimeFactory
+) -> None:
+    appliance = appliances.add("combair_steamer_v6000_76c")
+    await setup_appliance(hass, appliance)
+    appliance.calls.clear()
+
+    await _tick(hass, freezer, timedelta(seconds=15))
+    assert "getProgram" not in appliance.commands("hh")
+
+
+async def test_extra_poll_is_cancelled_on_unload(
+    hass: HomeAssistant, appliances: ApplianceNetwork, freezer: FrozenDateTimeFactory
+) -> None:
+    appliance = appliances.add("combair_steamer_v6000_76c")
+    programs = appliance.response_json("hh_get_getprogram.json")
+    for zone in programs:
+        if zone.get("zone") == "countdown1":
+            zone.update(
+                status="active",
+                duration={"set": 60, "act": 12, "min": 10, "max": 259200, "step": 10},
+            )
+    appliance.set_json("hh", "getProgram", programs)
+    entry = await setup_appliance(hass, appliance)
+    shared = entry.runtime_data
+    assert shared._timer_expiry_unsub is not None
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert shared._timer_expiry_unsub is None
+    appliance.calls.clear()
+    await _tick(hass, freezer, timedelta(seconds=15))
+    assert appliance.calls == []

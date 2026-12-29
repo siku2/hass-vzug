@@ -5,11 +5,12 @@ from datetime import datetime, timedelta
 
 import yarl
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -48,6 +49,10 @@ type ZoneCoordinator = DataUpdateCoordinator[zones.ZoneState]
 # timer is only interesting if it moves along
 ZONE_COORD_INTERVAL = timedelta(seconds=30)
 ZONE_MAX_STALE_UPDATES = 3
+# a running kitchen timer gets an extra zone poll this long after it should have
+# run out: the appliance rings until someone stops it, which can be well within
+# ZONE_COORD_INTERVAL (#207)
+TIMER_EXPIRY_MARGIN = timedelta(seconds=2)
 
 type ProgramCoordinator = DataUpdateCoordinator[zones.ProgramState]
 # 'getProgram' only tells which program is selected or running. It talks to the
@@ -84,6 +89,8 @@ class Shared:
     program_coord: ProgramCoordinator | None
 
     unique_id_prefix: str
+    # the extra zone poll for a running kitchen timer, see '_watch_timer_expiry'
+    _timer_expiry_unsub: CALLBACK_TYPE | None = None
     meta: api.AggMeta
     device_info: DeviceInfo
 
@@ -227,6 +234,7 @@ class Shared:
             update_interval=ZONE_COORD_INTERVAL,
             update_method=self._fetch_zones,
         )
+        self.config_entry.async_on_unload(self._cancel_timer_expiry)
         await self.zone_coord.async_config_entry_first_refresh()
         self.zone_kinds = zones.zone_kinds(self.zone_coord.data.zones)
 
@@ -328,7 +336,52 @@ class Shared:
             return previous
 
         self._zone_stale_count = 0
+        self._watch_timer_expiry(state)
         return state
+
+    def _watch_timer_expiry(self, state: zones.ZoneState) -> None:
+        """Ask the zones again when a running kitchen timer runs out.
+
+        Only if that is before the next regular poll, which does it anyway.
+        """
+        self._cancel_timer_expiry()
+        left = [
+            seconds
+            for name, kind in zones.zone_kinds(state.zones).items()
+            if kind is zones.ZoneKind.TIMER
+            and isinstance(
+                seconds := zones.value_field(state.zones[name], zones.TIMER_KEY, "act"),
+                (int, float),
+            )
+            and seconds > 0
+        ]
+        if not left:
+            return
+        delay = min(left) + TIMER_EXPIRY_MARGIN.total_seconds()
+        if delay >= ZONE_COORD_INTERVAL.total_seconds():
+            return
+        _LOGGER.debug(
+            "kitchen timer runs out in %ss, polling the zones then", min(left)
+        )
+        self._timer_expiry_unsub = async_call_later(
+            self.hass, delay, self._timer_expired
+        )
+
+    @callback
+    def _timer_expired(self, _now: datetime) -> None:
+        self._timer_expiry_unsub = None
+        if self.zone_coord is not None:
+            self.config_entry.async_create_background_task(
+                self.hass,
+                self.zone_coord.async_request_refresh(),
+                "vzug zones after the kitchen timer",
+            )
+
+    @callback
+    def _cancel_timer_expiry(self) -> None:
+        if self._timer_expiry_unsub is not None:
+            self._timer_expiry_unsub()
+        self._timer_expiry_unsub = None
 
     async def _post_first_refresh(self) -> None:
         mac_addr = dr.format_mac(self.meta.mac_address)
