@@ -24,6 +24,9 @@
             "stop_program": {
                 "default": "mdi:stop"
             },
+            "stop_timer": {
+                "default": "mdi:timer-off-outline"
+            },
             "stop_warming_drawer": {
                 "default": "mdi:stop"
             }

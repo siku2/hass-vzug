@@ -52,6 +52,10 @@ async def async_setup_entry(
         for zone, kind in shared.zone_kinds.items():
             if kind.runs_programs:
                 entities.append(StopZone(shared, zone=zone))
+            if kind is zones.ZoneKind.TIMER and zones.TIMER_KEY in (
+                shared.zone_coord.data.zones.get(zone) or {}
+            ):
+                entities.append(StopTimer(shared, zone=zone))
             if kind is zones.ZoneKind.WARMING_DRAWER and shared.client.hh_supports(
                 (1, 5, 0)
             ):
@@ -91,6 +95,25 @@ class StopZone(ZoneBaseEntity, ButtonEntity):
     async def async_press(self) -> None:
         await self.shared.client.stop_program(self.vzug_zone)
         await self.coordinator.async_request_refresh()
+
+
+class StopTimer(ZoneBaseEntity, ButtonEntity):
+    """Stop the kitchen timer, and silence its alarm once it rings.
+
+    The appliance keeps ringing until someone stops the timer; the program's
+    Stop doesn't reach it (#207).
+    """
+
+    _attr_translation_key = "stop_timer"
+
+    def __init__(self, shared: Shared, *, zone: str) -> None:
+        super().__init__(
+            shared, zone=zone, unique_id_suffix=zone_unique_id(zone, "stop-timer")
+        )
+
+    @vzug_action
+    async def async_press(self) -> None:
+        await self._stop_timer()
 
 
 class StartWarmingDrawer(ZoneBaseEntity, ButtonEntity):

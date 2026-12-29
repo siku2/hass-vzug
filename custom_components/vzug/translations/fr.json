@@ -104,6 +104,9 @@
             },
             "start_program": {
                 "name": "Démarrer le programme (expérimental)"
+            },
+            "stop_timer": {
+                "name": "Arrêter la minuterie"
             }
         },
         "sensor": {

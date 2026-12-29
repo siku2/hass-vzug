@@ -76,6 +76,7 @@ type TranslationKey = Literal[
     "status",
     "steam_finish",
     "stop_program",
+    "stop_timer",
     "stop_warming_drawer",
     "super_cool",
     "super_freeze",
