@@ -208,20 +208,32 @@ class AggUpdateStatus:
 
 
 class ApplianceType(enum.StrEnum):
-    """The 'getDeviceInfo' types we know."""
+    """The 'getDeviceInfo' types we know.
+
+    The codes beyond the six we have fixtures for come from the list in
+    https://github.com/mico-micic/vzug-api (vzug/const.py).
+    """
 
     DISHWASHER = "GS"
     WASHER = "WA"
+    DRYER = "WT"
     OVEN = "BO"
     STEAMER = "ST"
+    MICRO_STEAMER = "MS"
+    MICROWAVE = "UW"
     HOB = "GK"
     FRIDGE = "KS"
+    WINE_COOLER = "WC"
+    COFFEE_CENTER = "CC"
+    RANGE_HOOD = "DA"
+    REFRESH_BUTLER = "RB"
     UNKNOWN = ""
 
     @classmethod
     def parse(cls, raw: str) -> ApplianceType:
         try:
-            return cls(raw)
+            # some codes are padded with a space, ex. 'CS ' for the card system
+            return cls(raw.strip())
         except ValueError:
             return cls.UNKNOWN
 
