@@ -53,7 +53,7 @@ For every appliance:
 By appliance type:
 
 - **Dishwashers:** program selection with options and a delayed start, the options of the selected program, Stop.
-- **Ovens, steamers and microwaves**[^2]: oven and food probe temperatures, preheating, door, probe inserted, oven light, kitchen timer, warming drawer, and program selection with temperature and duration.
+- **Ovens, steamers and microwaves**[^2]: oven and food probe temperatures, preheating, door, probe inserted, oven light, kitchen timer (with a Stop that also silences its alarm), warming drawer, and program selection with temperature and duration.
 - **Hobs**[^2]: power level and pan detection for each cooking zone. Read only, like in the V-ZUG app.
 - **Refrigerators and wine cabinets:** zone temperatures, SuperCool / SuperFreeze / PartyCooling, holiday mode, Silent+, mono fridge, °C/°F, the wine cabinet's interior light, door openings and how long the doors were open.
 - **Washing machines**[^2]: OptiDos detergent and dosage for both trays, tray levels, and whether laundry can still be added.

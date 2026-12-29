@@ -224,6 +224,20 @@ class ZoneBaseEntity(VZugEntity[ZoneCoordinator]):
     def available(self) -> bool:
         return super().available and (not self.vzug_zone or self.zone_data is not None)
 
+    async def _stop_timer(self) -> None:
+        """Stop the kitchen timer in this zone, which also silences its alarm.
+
+        Refrigerators take the duration "0", ovens a stop like for a program,
+        as in the V-ZUG app.
+        """
+        if any(kind.is_cooling for kind in self.shared.zone_kinds.values()):
+            await self.shared.client.set_zone_value(
+                self.vzug_zone, zones.TIMER_KEY, zones.format_value(0)
+            )
+        else:
+            await self.shared.client.stop_program(self.vzug_zone)
+        await self.coordinator.async_request_refresh()
+
 
 class ZoneEntity[KeyT: str = str](ZoneBaseEntity):
     """An entity reading and writing one key of one zone."""

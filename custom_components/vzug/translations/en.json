@@ -104,6 +104,9 @@
             },
             "start_program": {
                 "name": "Start program (experimental)"
+            },
+            "stop_timer": {
+                "name": "Stop timer"
             }
         },
         "sensor": {

@@ -145,6 +145,13 @@ async def cooler(hass: HomeAssistant, appliances: ApplianceNetwork) -> FakeAppli
             {},
             [("checkUpdate", None)],
         ),
+        (
+            "button",
+            SERVICE_PRESS,
+            "button.kuhlschrank_stop_timer",
+            {},
+            [("setProgram", {"zone": "countdown1", "duration": "0"})],
+        ),
     ],
 )
 async def test_cooler_actions(
@@ -483,6 +490,14 @@ async def steamer(hass: HomeAssistant, appliances: ApplianceNetwork) -> FakeAppl
             "button.combairsteamer_v6000_76c_stop_2",
             {},
             [("setProgram", {"status": "idle", "zone": "cookingChamber1"})],
+        ),
+        (
+            # stops the kitchen timer and silences its alarm (#207)
+            "button",
+            SERVICE_PRESS,
+            "button.combairsteamer_v6000_76c_stop_timer",
+            {},
+            [("setProgram", {"status": "idle", "zone": "countdown1"})],
         ),
         (
             "button",

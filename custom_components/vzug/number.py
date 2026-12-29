@@ -417,22 +417,22 @@ class Timer(ZoneEntity, NumberEntity):
 
     @vzug_action
     async def async_set_native_value(self, value: float) -> None:
+        if value <= 0:
+            await self._stop_timer()
+            return
         if any(kind.is_cooling for kind in self.shared.zone_kinds.values()):
-            # refrigerators: {"zone":"countdown1","duration":"600"}, "0" stops it
+            # refrigerators: {"zone":"countdown1","duration":"600"}
             await self._write_zone(zones.format_value(int(value) * 60))
             return
-        # ovens, like the V-ZUG app: start with status active, stop like a program
-        if value <= 0:
-            await self.shared.client.stop_program(self.vzug_zone)
-        else:
-            await self.shared.client.set_program_dto(
-                {
-                    "zone": self.vzug_zone,
-                    "id": zones.TIMER_PROGRAM,
-                    "status": "active",
-                    "duration": int(value) * 60,
-                }
-            )
+        # ovens, like the V-ZUG app: start with status active
+        await self.shared.client.set_program_dto(
+            {
+                "zone": self.vzug_zone,
+                "id": zones.TIMER_PROGRAM,
+                "status": "active",
+                "duration": int(value) * 60,
+            }
+        )
         await self.coordinator.async_request_refresh()
 
 
